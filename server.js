@@ -683,6 +683,7 @@ function serializeBattle(rs) {
       id: safeId(h.id) || `host_${i}`,
       name,
       score: Number(h.score || 0),
+      hasMatchTotalScore: Boolean(h.hasMatchTotalScore),
       isOwner
     };
   });
@@ -709,21 +710,62 @@ function serializeBattle(rs) {
       };
     });
 
-  // Choose the richer host list (individualHosts if >= 2, otherwise rawPlayers)
+  // Choose authoritative host list: when LINK_MIC_ARMIES is live, anchor on real battle participants
   const mergedById = new Map();
-  rawIndiv.forEach((h) => mergedById.set(h.id, { ...h }));
-  rawPlayers.forEach((p) => {
-    const existing = mergedById.get(p.id);
-    if (existing) {
-      existing.score = Math.max(Number(existing.score || 0), Number(p.score || 0));
-      if (p.score > 0) existing.score = Number(p.score);
-      if (p.name && !p.name.startsWith('Rival') && !p.name.startsWith('Anfitrión #')) existing.name = p.name;
-      if (p.isOwner) existing.isOwner = true;
-    } else if (/^\d{5,}$/.test(p.id) || mergedById.size === 0 || rawPlayers.length > mergedById.size) {
-      mergedById.set(p.id, { ...p });
+  const hasLiveArmies = Boolean(rs.battle.hasLiveArmies && rawPlayers.length >= 2);
+  if (hasLiveArmies) {
+    rawPlayers.forEach((p) => mergedById.set(p.id, { ...p, fromArmies: true }));
+    rawIndiv.forEach((h) => {
+      const existing = mergedById.get(h.id);
+      if (existing) {
+        if (h.hasMatchTotalScore && h.score > 0) existing.score = Number(h.score);
+        if (h.name && !h.name.startsWith('Rival') && !h.name.startsWith('Anfitrión #') && (existing.name.startsWith('Rival') || existing.name.startsWith('Anfitrión #'))) {
+          existing.name = h.name;
+        }
+        if (h.isOwner) existing.isOwner = true;
+      } else if (h.hasMatchTotalScore && h.score > 0) {
+        mergedById.set(h.id, { ...h });
+      }
+    });
+  } else {
+    rawIndiv.forEach((h) => mergedById.set(h.id, { ...h }));
+    rawPlayers.forEach((p) => {
+      const existing = mergedById.get(p.id);
+      if (existing) {
+        if (!existing.hasMatchTotalScore) existing.score = Number(p.score || 0);
+        if (p.name && !p.name.startsWith('Rival') && !p.name.startsWith('Anfitrión #')) existing.name = p.name;
+        if (p.isOwner) existing.isOwner = true;
+      } else if (/^\d{5,}$/.test(p.id) || mergedById.size === 0 || rawPlayers.length > mergedById.size) {
+        mergedById.set(p.id, { ...p });
+      }
+    });
+  }
+
+  // Deduplicate hosts that share the same normalized display name or @handle (prevents 7 rows when 4 hosts are in PK!)
+  const normNameKey = (raw) => {
+    const s = String(raw || '').trim();
+    if (!s || s.startsWith('Rival') || s.startsWith('Anfitrión #')) return '';
+    return s.replace(/\s*\(@[^)]+\)\s*$/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  };
+  const dedupedList = [];
+  const byNameIdx = new Map();
+  for (const h of (mergedById.size ? Array.from(mergedById.values()) : rawPlayers)) {
+    const nk = normNameKey(h.name);
+    if (nk && byNameIdx.has(nk)) {
+      const prev = dedupedList[byNameIdx.get(nk)];
+      const keepNewScore = (h.hasMatchTotalScore && h.score > 0) || (!prev.hasMatchTotalScore && h.score > prev.score) || (h.fromArmies && !prev.fromArmies && h.score >= 0);
+      if (keepNewScore) prev.score = Number(h.score || 0);
+      if (h.hasMatchTotalScore) prev.hasMatchTotalScore = true;
+      if (h.fromArmies) prev.fromArmies = true;
+      if (h.isOwner) prev.isOwner = true;
+      if (/^\d{5,}$/.test(h.id) && !/^\d{5,}$/.test(prev.id)) prev.id = h.id;
+      if (h.name && h.name.length > prev.name.length) prev.name = h.name;
+    } else {
+      if (nk) byNameIdx.set(nk, dedupedList.length);
+      dedupedList.push({ ...h });
     }
-  });
-  const unified = mergedById.size ? Array.from(mergedById.values()) : rawPlayers;
+  }
+  const unified = dedupedList;
 
   // FIXED ORDER: Connected streamer (isOwner) ALWAYS index 0, rivals keep stable insertion order (never jump/swap!)
   const orderedHosts = [
@@ -864,6 +906,10 @@ function hydrateFromRoomInfo(rs, rawInfo) {
   if (shares > rs.stats.shares) rs.stats.shares = shares;
   if (follows > rs.stats.follows) rs.stats.follows = follows;
   if (initCoins > rs.stats.coins) rs.stats.coins = initCoins;
+  if (rs.stats.coins > 0) {
+    addDailyCoins(rs.username, 0, rs.stats.coins);
+    if (typeof syncEarningsDailyFloor === 'function') syncEarningsDailyFloor(rs.username, rs.stats.coins);
+  }
 
   // Deep-harvest all nested userId -> nickname mappings from roomInfo
   deepHarvestUsers(rs, rInfo.link_mic || {}, 0);
@@ -886,7 +932,7 @@ function hydrateFromRoomInfo(rs, rawInfo) {
   const linkedList = lm.linked_user_list || lm.multi_live_user_list || lm.channel_info?.linked_user_list || [];
   if (Array.isArray(linkedList)) {
     linkedList.forEach((u, idx) => {
-      const uid = safeId(u?.id_str || u?.id || u?.userId || u?.user?.id_str || u?.user?.id);
+      const uid = safeId(u?.user?.id_str || u?.user?.userId || u?.user?.id || u?.userId || u?.hostUserId || u?.anchorId || u?.id_str || u?.id);
       if (!uid) return;
       rememberUser(rs, u, uid);
       const prev = rs.battle.individualHosts.get(uid) || { id: uid, name: resolveHostName(rs, uid, u, idx), score: 0, rank: 0 };
@@ -1067,7 +1113,8 @@ function parseBattleArmies(rs, d) {
     const hostName = resolveHostName(rs, cleanHid, item?.hostUser || item?.user || item?.anchorInfo, idx);
     if (hostName.startsWith('Anfitrión #')) hasUnknownHost = true;
 
-    let score = Number(item?.hostScore ?? item?.points ?? item?.score ?? 0);
+    const explicitHostScore = Number(item?.hostScore ?? -1);
+    let score = explicitHostScore >= 0 ? explicitHostScore : Number(item?.points ?? item?.score ?? 0);
     const contributors = [];
 
     if (Array.isArray(item?.battleGroups) && item.battleGroups.length) {
@@ -1089,7 +1136,8 @@ function parseBattleArmies(rs, d) {
           });
         }
       });
-      if (groupMax > score) score = groupMax;
+      // Only fall back to groupMax when TikTok didn't send an explicit individual hostScore
+      if (explicitHostScore < 0 && groupMax > score) score = groupMax;
     }
 
     const extraLists = [item?.participants, item?.userArmies, item?.users, item?.armyUsers];
@@ -1152,14 +1200,15 @@ function parseBattleArmies(rs, d) {
   rs.battle.hostMap = mergedMap;
   rs.battle.players = Object.values(mergedMap);
 
-  // ALWAYS sync live LINK_MIC_ARMIES scores into individualHosts by real userId so scores NEVER freeze!
+  // Sync live LINK_MIC_ARMIES scores into individualHosts by real userId (preserving true MatchTotalScore if present)
   Object.values(mergedMap).forEach((h) => {
     if (!/^\d{5,}$/.test(h.id)) return;
     const prev = rs.battle.individualHosts.get(h.id);
     rs.battle.individualHosts.set(h.id, {
       id: h.id,
       name: (!h.name.startsWith('Anfitrión #')) ? h.name : (prev?.name || h.name),
-      score: Number(h.score || 0),
+      score: (prev?.hasMatchTotalScore && prev.score > 0) ? prev.score : Number(h.score || 0),
+      hasMatchTotalScore: Boolean(prev?.hasMatchTotalScore),
       rank: prev?.rank || 0
     });
   });
@@ -1348,6 +1397,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     archiveRoomState(rs);
     emitToRoom('tiktok:status', { connected: true, username: rs.username, roomId: rs.roomId });
     emitToRoom('tiktok:stats_sync', serializeRoomStats(rs));
+    emitToRoom('tiktok:earnings_update', serializeEarnings(rs));
     emitToRoom('tiktok:battle_update', serializeBattle(rs));
 
     // Periodic 35s sync of roomInfo to keep real coins/shares/follows & battle host names up to date
@@ -1359,6 +1409,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
         const fresh = await tiktok.fetchRoomInfo();
         hydrateFromRoomInfo(rs, fresh);
         emitToRoom('tiktok:stats_sync', serializeRoomStats(rs));
+        emitToRoom('tiktok:earnings_update', serializeEarnings(rs));
         if (rs.battle.active) emitToRoom('tiktok:battle_update', serializeBattle(rs));
       } catch (_) {}
     }, 35000));
@@ -1639,16 +1690,19 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
         let missingName = false;
         found.forEach(({ uid, obj: item }, idx) => {
           rememberUser(rs, item?.user || item?.User || item, uid);
+          const hasExplicitMatch = (item?.MatchTotalScore !== undefined || item?.matchTotalScore !== undefined || item?.battleScore !== undefined);
           const matchScore = Number(item?.MatchTotalScore ?? item?.matchTotalScore ?? item?.battleScore ?? 0);
           const rawFanTicket = Number(item?.FanTicket ?? item?.fanTicket ?? item?.fan_ticket ?? item?.score ?? 0);
+          // Do NOT pollute battle points with total room FanTicket when LINK_MIC_ARMIES is already active
+          if (!hasExplicitMatch && rs.battle.hasLiveArmies) return;
           let score = matchScore;
-          if (score <= 0 && rawFanTicket > 0) {
+          if (!hasExplicitMatch && score <= 0 && rawFanTicket > 0) {
             if (!rs.battle.fanTicketBaselines) rs.battle.fanTicketBaselines = new Map();
             if (!rs.battle.fanTicketBaselines.has(uid)) {
               rs.battle.fanTicketBaselines.set(uid, rawFanTicket);
             }
             const delta = rawFanTicket - (rs.battle.fanTicketBaselines.get(uid) || 0);
-            score = delta >= 0 ? delta : rawFanTicket;
+            score = delta >= 0 ? delta : 0;
           }
           const rank = Number(item?.MatchRank ?? item?.matchRank ?? 0);
           const name = resolveHostName(rs, uid, item?.user || item?.User || item, idx);
@@ -1657,7 +1711,8 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
           rs.battle.individualHosts.set(uid, {
             id: uid,
             name: (!name.startsWith('Anfitrión #')) ? name : (prev?.name || name),
-            score: Math.max(score, prev?.score || 0),
+            score: hasExplicitMatch ? matchScore : Math.max(score, prev?.score || 0),
+            hasMatchTotalScore: hasExplicitMatch ? true : Boolean(prev?.hasMatchTotalScore),
             rank: rank || prev?.rank || 0
           });
         });
@@ -1804,10 +1859,11 @@ function scheduleSaveEarningsHistory() {
   }, 1500);
 }
 
-function recordEarningsHistory(rawUsername, diamonds, isEnigma) {
+function syncEarningsDailyFloor(rawUsername, floorDiamonds) {
   const clean = String(rawUsername || '').replace(/^@+/, '').trim().toLowerCase();
-  if (!clean) return;
-  const today = new Date().toISOString().slice(0, 10);
+  const floor = Math.max(0, Number(floorDiamonds || 0));
+  if (!clean || floor <= 0) return;
+  const today = getTodayKey();
   if (!earningsHistory[clean]) {
     earningsHistory[clean] = {
       username: clean,
@@ -1819,12 +1875,44 @@ function recordEarningsHistory(rawUsername, diamonds, isEnigma) {
     };
   }
   const e = earningsHistory[clean];
+  if (!e.daily) e.daily = {};
+  const prevToday = Number(e.daily[today] || 0);
+  if (floor > prevToday) {
+    const diff = floor - prevToday;
+    e.daily[today] = floor;
+    e.totalDiamonds = Math.max(Number(e.totalDiamonds || 0) + diff, floor);
+    e.lastSeen = new Date().toISOString();
+    scheduleSaveEarningsHistory();
+  }
+}
+
+function getSavedTodayDiamonds(rawUsername) {
+  const clean = String(rawUsername || '').replace(/^@+/, '').trim().toLowerCase();
+  if (!clean || !earningsHistory[clean] || !earningsHistory[clean].daily) return 0;
+  return Number(earningsHistory[clean].daily[getTodayKey()] || 0);
+}
+
+function recordEarningsHistory(rawUsername, diamonds, isEnigma) {
+  const clean = String(rawUsername || '').replace(/^@+/, '').trim().toLowerCase();
+  if (!clean) return;
+  const today = getTodayKey();
+  if (!earningsHistory[clean]) {
+    earningsHistory[clean] = {
+      username: clean,
+      totalDiamonds: 0,
+      enigmaDiamonds: 0,
+      publicDiamonds: 0,
+      lastSeen: new Date().toISOString(),
+      daily: {}
+    };
+  }
+  const e = earningsHistory[clean];
+  if (!e.daily) e.daily = {};
   e.totalDiamonds += diamonds;
   if (isEnigma) e.enigmaDiamonds += diamonds;
   else e.publicDiamonds += diamonds;
   e.lastSeen = new Date().toISOString();
-  if (!e.daily[today]) e.daily[today] = 0;
-  e.daily[today] += diamonds;
+  e.daily[today] = Number(e.daily[today] || 0) + diamonds;
   scheduleSaveEarningsHistory();
 }
 
@@ -1832,21 +1920,39 @@ function serializeEarnings(rs) {
   if (!rs.earnings) {
     rs.earnings = { startedAt: Date.now(), sessionDiamonds: 0, enigmaDiamonds: 0, publicDiamonds: 0, giftEvents: 0, giftsLog: [] };
   }
+  const liveDiamonds = Number(rs.stats?.coins || 0);
+  const dailyMem = addDailyCoins(rs.username, 0, liveDiamonds);
+  const savedToday = getSavedTodayDiamonds(rs.username);
+  const todayDiamonds = Math.max(liveDiamonds, dailyMem, savedToday, Number(rs.earnings.sessionDiamonds || 0));
   return {
     username: rs.username,
     startedAt: rs.earnings.startedAt,
+    todayDiamonds,
+    todayUsd: Number((todayDiamonds * USD_PER_DIAMOND).toFixed(2)),
+    liveDiamonds,
     sessionDiamonds: rs.earnings.sessionDiamonds,
     enigmaDiamonds: rs.earnings.enigmaDiamonds,
     publicDiamonds: rs.earnings.publicDiamonds,
     sessionUsd: Number((rs.earnings.sessionDiamonds * USD_PER_DIAMOND).toFixed(2)),
+    ownerRank: Number(rs.rankInfo?.ownerRank || 0),
+    rankLabel: String(rs.rankInfo?.rankLabel || ''),
     giftEvents: rs.earnings.giftEvents,
     giftsLog: rs.earnings.giftsLog.slice(0, 80)
   };
 }
 
 app.get('/api/earnings/history', (_req, res) => {
+  const today = getTodayKey();
   const list = Object.values(earningsHistory)
-    .map((x) => ({ ...x, totalUsd: Number((Number(x.totalDiamonds || 0) * USD_PER_DIAMOND).toFixed(2)) }))
+    .map((x) => {
+      const todayDiamonds = Number((x.daily && x.daily[today]) || 0);
+      return {
+        ...x,
+        todayDiamonds,
+        todayUsd: Number((todayDiamonds * USD_PER_DIAMOND).toFixed(2)),
+        totalUsd: Number((Number(x.totalDiamonds || 0) * USD_PER_DIAMOND).toFixed(2))
+      };
+    })
     .sort((a, b) => new Date(b.lastSeen) - new Date(a.lastSeen));
   res.json(list);
 });
