@@ -2077,7 +2077,7 @@
             <div class="space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 ${statusPillHtml}
-                <span class="text-[11px] text-slate-400 font-semibold">${esc(modeLabel)} · En tiempo real</span>
+                <span class="text-[11px] text-slate-400 font-semibold">${esc(modeLabel)} · ${battleData.scoreSource === 'individual_tiktok' || battleData.scoreSource === 'individual_rooms' || battleData.scoreSource === 'individual_fanticket' ? 'Puntaje individual real' : (hosts.length >= 3 ? 'Barra PK TikTok (grupal)' : 'En tiempo real')}</span>
               </div>
 
               <div class="space-y-2.5">
