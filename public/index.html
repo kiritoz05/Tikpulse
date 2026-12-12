@@ -725,24 +725,24 @@
 
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div class="p-4 rounded-2xl bg-bg border border-white/10">
-              <div class="text-xs text-slate-400">Ingresos estimados</div>
+              <div class="text-xs text-slate-400">Ingresos reales hoy</div>
               <div id="earnKpiMoney" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">$0.00</div>
-              <div class="text-[11px] text-slate-500 mt-1">Sesión actual</div>
+              <div id="earnKpiMoneySub" class="text-[11px] text-slate-400 mt-1">Desde que conectaste: $0.00</div>
             </div>
             <div class="p-4 rounded-2xl bg-bg border border-white/10">
-              <div class="text-xs text-slate-400">Diamantes de sesión</div>
+              <div class="text-xs text-slate-400">Diamantes hoy (LIVE)</div>
               <div id="earnKpiDiamonds" class="font-display text-2xl sm:text-3xl font-extrabold text-cyanNeon mt-1">0</div>
-              <div id="earnKpiRate" class="text-[11px] text-slate-400 mt-1">0 💎/min</div>
+              <div id="earnKpiRate" class="text-[11px] text-slate-400 mt-1">Sesión: 0 💎 · 0 💎/min</div>
             </div>
             <div class="p-4 rounded-2xl bg-bg border border-white/10">
-              <div class="text-xs text-slate-400">Aportes públicos</div>
+              <div class="text-xs text-slate-400">Aportes públicos (sesión)</div>
               <div id="earnKpiPublic" class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1">0 💎</div>
-              <div id="earnKpiPublicPct" class="text-[11px] text-cyanNeon mt-1">0% del total</div>
+              <div id="earnKpiPublicPct" class="text-[11px] text-cyanNeon mt-1">0% de sesión</div>
             </div>
             <div class="p-4 rounded-2xl bg-bg border border-white/10">
-              <div class="text-xs text-slate-400">Aportes Enigma (anónimos)</div>
+              <div class="text-xs text-slate-400">Aportes Enigma (sesión)</div>
               <div id="earnKpiEnigma" class="font-display text-2xl sm:text-3xl font-extrabold text-purple-300 mt-1">0 💎</div>
-              <div id="earnKpiEnigmaPct" class="text-[11px] text-purple-300 mt-1">0% del total</div>
+              <div id="earnKpiEnigmaPct" class="text-[11px] text-purple-300 mt-1">0% de sesión</div>
             </div>
           </div>
 
@@ -3037,33 +3037,36 @@
       }
 
       function renderEarningsPanel() {
-        const total = Number(lastEarnings.sessionDiamonds || 0);
+        const sessTotal = Number(lastEarnings.sessionDiamonds || 0);
+        const todayTotal = Math.max(Number(lastEarnings.todayDiamonds || 0), Number(lastEarnings.liveDiamonds || 0), sessTotal);
         const enig = Number(lastEarnings.enigmaDiamonds || 0);
-        const pub = Math.max(0, total - enig);
-        const ePct = total > 0 ? Math.round((enig / total) * 100) : 0;
-        const pPct = total > 0 ? 100 - ePct : 0;
+        const pub = Math.max(0, sessTotal - enig);
+        const ePct = sessTotal > 0 ? Math.round((enig / sessTotal) * 100) : 0;
+        const pPct = sessTotal > 0 ? 100 - ePct : 0;
         const mins = Math.max(1, (Date.now() - Number(lastEarnings.startedAt || Date.now())) / 60000);
-        const perMin = Math.round(total / mins);
+        const perMin = Math.round(sessTotal / mins);
 
         const elMoney = document.getElementById('earnKpiMoney');
-        if (elMoney) elMoney.textContent = fmtEarn(total);
+        if (elMoney) elMoney.textContent = fmtEarn(todayTotal);
+        const elMoneySub = document.getElementById('earnKpiMoneySub');
+        if (elMoneySub) elMoneySub.textContent = `Desde que conectaste: ${fmtEarn(sessTotal)}`;
         const elDiam = document.getElementById('earnKpiDiamonds');
-        if (elDiam) elDiam.textContent = total.toLocaleString('es-ES');
+        if (elDiam) elDiam.textContent = todayTotal.toLocaleString('es-ES');
         const elRate = document.getElementById('earnKpiRate');
-        if (elRate) elRate.textContent = `${perMin.toLocaleString('es-ES')} 💎/min`;
+        if (elRate) elRate.textContent = `Sesión: ${sessTotal.toLocaleString('es-ES')} 💎 · ${perMin.toLocaleString('es-ES')} 💎/min`;
         const elPub = document.getElementById('earnKpiPublic');
         if (elPub) elPub.textContent = `${pub.toLocaleString('es-ES')} 💎`;
         const elPubP = document.getElementById('earnKpiPublicPct');
-        if (elPubP) elPubP.textContent = `${pPct}% del total`;
+        if (elPubP) elPubP.textContent = `${pPct}% de sesión`;
         const elEnig = document.getElementById('earnKpiEnigma');
         if (elEnig) elEnig.textContent = `${enig.toLocaleString('es-ES')} 💎`;
         const elEnigP = document.getElementById('earnKpiEnigmaPct');
-        if (elEnigP) elEnigP.textContent = `${ePct}% del total`;
+        if (elEnigP) elEnigP.textContent = `${ePct}% de sesión`;
 
         const pBar = document.getElementById('earnPublicBar');
         const eBar = document.getElementById('earnEnigmaBar');
-        if (pBar) pBar.style.width = `${total > 0 ? pPct : 100}%`;
-        if (eBar) eBar.style.width = `${total > 0 ? ePct : 0}%`;
+        if (pBar) pBar.style.width = `${sessTotal > 0 ? pPct : 100}%`;
+        if (eBar) eBar.style.width = `${sessTotal > 0 ? ePct : 0}%`;
       }
 
       function renderEarnHistoryTable() {
