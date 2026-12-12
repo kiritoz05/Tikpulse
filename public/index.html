@@ -244,6 +244,8 @@
       </button>
       <button type="button" data-tab="ranking" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span>🏆</span> Ranking</button>
       <button type="button" data-tab="chat" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span>💬</span> Chat y Bot</button>
+      <button type="button" data-tab="chat-pk" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span class="flex items-center gap-2.5"><span>⚔️</span> Chat Anfitrión vs Rival</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-pinkNeon/20 text-pink-300 font-bold">DUAL</span></button>
+      <button type="button" data-tab="ganancias" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span class="flex items-center gap-2.5"><span>💰</span> Ganancias LIVE</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">USD</span></button>
       <button type="button" data-tab="espectadores" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition">
         <span class="flex items-center gap-2.5"><span>👁️</span> Espectadores</span>
         <span id="sidebarViewerBadge" class="text-[10px] text-cyanNeon font-bold">0</span>
@@ -641,6 +643,151 @@
         </div>
       </section>
 
+      <!-- TAB 6B: ⚔️ CHAT DUAL ANFITRIÓN VS RIVAL -->
+      <section id="tab-chat-pk" class="tab-panel hidden space-y-4">
+        <div class="tp-card rounded-2xl p-4 space-y-3 border border-cyanNeon/20">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-base font-extrabold text-white">⚔️ Chat en Vivo: Anfitrión vs Rival</h2>
+              <p class="text-xs text-slate-400">Lee ambos chats al mismo tiempo y ajusta el tamaño del texto a tu gusto.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5 bg-bg border border-white/10 rounded-xl px-2.5 py-1.5">
+                <span class="text-[11px] text-slate-400 font-semibold mr-1">Texto:</span>
+                <button type="button" id="btnDualFontDown" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-extrabold text-white">A-</button>
+                <input id="dualChatFontSlider" type="range" min="12" max="32" value="16" class="w-20 sm:w-28 accent-cyanNeon cursor-pointer" />
+                <button type="button" id="btnDualFontUp" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-extrabold text-white">A+</button>
+                <span id="dualChatFontLabel" class="text-xs font-mono font-bold text-cyanNeon w-10 text-right">16px</span>
+              </div>
+              <input id="dualChatFilter" type="text" placeholder="Filtrar ambos chats..." class="bg-bg border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white w-40 sm:w-48" />
+              <button type="button" id="btnClearDualChats" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- Columna Anfitrión -->
+          <div class="tp-card rounded-2xl p-4 flex flex-col h-[560px] border border-cyanNeon/25">
+            <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-base">🏠</span>
+                <h3 class="font-display text-sm font-extrabold text-cyanNeon truncate">Chat del Anfitrión</h3>
+                <span id="dualHostHandle" class="text-xs text-slate-400 truncate">@tu_usuario</span>
+              </div>
+              <span id="dualHostCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyanNeon/15 text-cyanNeon shrink-0">0 msgs</span>
+            </div>
+            <div id="dualHostChatList" class="flex-1 overflow-y-auto space-y-2 pr-1">
+              <div class="text-xs text-slate-500 text-center py-8">Conecta tu LIVE arriba para ver el chat del anfitrión aquí.</div>
+            </div>
+          </div>
+
+          <!-- Columna Rival -->
+          <div class="tp-card rounded-2xl p-4 flex flex-col h-[560px] border border-pinkNeon/25">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-base">⚔️</span>
+                <h3 class="font-display text-sm font-extrabold text-pinkNeon truncate">Chat del Rival</h3>
+                <span id="dualRivalStatus" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 truncate">Sin conectar</span>
+              </div>
+              <span id="dualRivalCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-pinkNeon/15 text-pink-300 shrink-0">0 msgs</span>
+            </div>
+
+            <form id="rivalConnectForm" class="flex gap-2 mb-3">
+              <input id="rivalUserInput" type="text" placeholder="@usuario_del_rival (opcional si no conecta solo)" class="flex-1 bg-bg border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-pinkNeon" />
+              <button type="submit" id="btnConnectRival" class="px-3.5 py-2 rounded-xl bg-pinkNeon hover:opacity-90 text-xs font-extrabold text-white shrink-0">Conectar</button>
+              <button type="button" id="btnDisconnectRival" class="hidden px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 shrink-0">Salir</button>
+            </form>
+
+            <div id="dualRivalChatList" class="flex-1 overflow-y-auto space-y-2 pr-1">
+              <div class="text-xs text-slate-500 text-center py-8">Se conecta automáticamente en batalla PK o escribe el @usuario del rival arriba.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6C: 💰 GANANCIAS LIVE & HISTORIAL (/data) -->
+      <section id="tab-ganancias" class="tab-panel hidden space-y-4">
+        <div class="tp-card rounded-2xl p-4 sm:p-5 space-y-4 border border-emerald-500/20">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-base sm:text-lg font-extrabold text-white">💰 Ganancias LIVE en Tiempo Real</h2>
+              <p class="text-xs text-slate-400">Estimación neta (1 💎 ≈ $0.005 USD) · Historial persistente en <code class="text-cyanNeon">/data</code></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 bg-bg border border-white/10 rounded-xl p-1 text-xs font-bold">
+                <button type="button" data-earn-curr="USD" class="earn-curr-btn px-2.5 py-1 rounded-lg bg-white/15 text-white">USD $</button>
+                <button type="button" data-earn-curr="PEN" class="earn-curr-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">PEN S/</button>
+                <button type="button" data-earn-curr="EUR" class="earn-curr-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">EUR €</button>
+              </div>
+              <button type="button" id="btnExportEarningsCsv" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-xs font-extrabold text-emerald-300">⬇️ Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="p-4 rounded-2xl bg-bg border border-white/10">
+              <div class="text-xs text-slate-400">Ingresos estimados</div>
+              <div id="earnKpiMoney" class="font-display text-2xl sm:text-3xl font-extrabold text-emerald-400 mt-1">$0.00</div>
+              <div class="text-[11px] text-slate-500 mt-1">Sesión actual</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-bg border border-white/10">
+              <div class="text-xs text-slate-400">Diamantes de sesión</div>
+              <div id="earnKpiDiamonds" class="font-display text-2xl sm:text-3xl font-extrabold text-cyanNeon mt-1">0</div>
+              <div id="earnKpiRate" class="text-[11px] text-slate-400 mt-1">0 💎/min</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-bg border border-white/10">
+              <div class="text-xs text-slate-400">Aportes públicos</div>
+              <div id="earnKpiPublic" class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1">0 💎</div>
+              <div id="earnKpiPublicPct" class="text-[11px] text-cyanNeon mt-1">0% del total</div>
+            </div>
+            <div class="p-4 rounded-2xl bg-bg border border-white/10">
+              <div class="text-xs text-slate-400">Aportes Enigma (anónimos)</div>
+              <div id="earnKpiEnigma" class="font-display text-2xl sm:text-3xl font-extrabold text-purple-300 mt-1">0 💎</div>
+              <div id="earnKpiEnigmaPct" class="text-[11px] text-purple-300 mt-1">0% del total</div>
+            </div>
+          </div>
+
+          <!-- Barra Públicos vs Enigma -->
+          <div class="p-3.5 rounded-2xl bg-bg border border-white/10 space-y-2">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-cyanNeon">Usuarios públicos</span>
+              <span class="text-purple-300">🎭 Enigma (anónimos)</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden flex">
+              <div id="earnPublicBar" class="h-full bg-gradient-to-r from-cyanNeon to-sky-400 transition-all duration-300" style="width:100%"></div>
+              <div id="earnEnigmaBar" class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-500 transition-all duration-300" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Historial de creadores buscados -->
+        <div class="tp-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-display text-sm font-extrabold text-white">📜 Historial de creadores que has buscado</h3>
+            <div class="flex items-center gap-2">
+              <input id="earnHistoryFilter" type="text" placeholder="Filtrar @usuario..." class="bg-bg border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white w-40" />
+              <button type="button" id="btnRefreshEarnHistory" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-200">Actualizar</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-white/10 text-slate-400 uppercase text-[11px]">
+                  <th class="py-2 pr-3">Creador</th>
+                  <th class="py-2 px-3">Diamantes acumulados</th>
+                  <th class="py-2 px-3">Enigma</th>
+                  <th class="py-2 px-3">Estimado</th>
+                  <th class="py-2 px-3">Última vez</th>
+                  <th class="py-2 pl-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="earnHistoryBody" class="divide-y divide-white/5">
+                <tr><td colspan="6" class="py-6 text-center text-slate-500">Todavía no hay historial guardado.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- TAB 7: 👁️ ESPECTADORES -->
       <section id="tab-espectadores" class="tab-panel hidden space-y-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -795,6 +942,8 @@
         batalla: '⚔️ Batalla PK',
         ranking: '🏆 Ranking',
         chat: '💬 Chat y Bot',
+        'chat-pk': '⚔️ Chat Anfitrión vs Rival',
+        ganancias: '💰 Ganancias LIVE & Historial',
         espectadores: '👁️ Espectadores',
         overlay: '🎬 Overlays',
         barras: '🏅 Barras de Nivel'
@@ -1539,6 +1688,7 @@
             row.append(u, t); chatEl.appendChild(row);
           });
         }
+        if (typeof renderDualChats === 'function') renderDualChats();
 
         document.getElementById('rankTotalDiamonds').textContent = `${state.diamonds.toLocaleString('es-ES')} 🪙`;
         document.getElementById('rankTotalLikes').textContent = `${state.likes.toLocaleString('es-ES')} ❤️`;
@@ -1935,7 +2085,8 @@
                   const sc = Number(h.score || 0);
                   const pct = Math.max(3, Math.round((sc / maxScore) * 100));
                   const pal = isMulti ? (h.team === 1 ? palette[0] : palette[1]) : palette[i % palette.length];
-                  const medal = isMulti ? (h.connected ? '🟢' : '🟡') : (i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : `#${i + 1}`)));
+                  const isLeading = sc > 0 && sc === maxScore;
+                  const medal = isMulti ? (h.connected ? '🟢' : '🟡') : (i === 0 ? (isLeading ? '👑🏠' : '🏠') : (isLeading ? '👑⚔️' : '⚔️'));
                   const editBtn = h.isPlaceholder
                     ? `<button type="button" data-rename-host="${esc(h.id)}" title="Escribir nombre del rival" class="text-[11px] px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-300 shrink-0">✏️</button>`
                     : '';
@@ -2096,6 +2247,40 @@
           toast(msg || 'No se pudo conectar al LIVE', 'pink');
         },
         onChat(d) { if (d && d.text) fireChat(d.user || '@user', d.text); },
+        onRivalChat(d) {
+          if (!d || !d.text) return;
+          if (!Array.isArray(state.rivalChats)) state.rivalChats = [];
+          state.rivalChats.unshift({
+            user: d.user || '@user',
+            text: String(d.text),
+            rivalName: d.rivalName || '',
+            time: d.time || ''
+          });
+          if (state.rivalChats.length > 100) state.rivalChats.pop();
+          if (typeof renderDualChats === 'function') renderDualChats();
+        },
+        onRivalStatus(d) {
+          const stEl = document.getElementById('dualRivalStatus');
+          const discBtn = document.getElementById('btnDisconnectRival');
+          if (!stEl) return;
+          if (d && d.connected) {
+            stEl.textContent = `🟢 ${d.displayName || d.username || 'Rival'}`;
+            stEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 truncate';
+            if (discBtn) discBtn.classList.remove('hidden');
+          } else if (d && d.connecting) {
+            stEl.textContent = `🟡 Conectando a ${d.username || '...'}`;
+            stEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 truncate';
+          } else if (d && d.error) {
+            stEl.textContent = '❌ Offline / Error';
+            stEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 truncate';
+            if (discBtn) discBtn.classList.add('hidden');
+            toast(d.error, 'pink');
+          } else {
+            stEl.textContent = 'Sin conectar';
+            stEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 truncate';
+            if (discBtn) discBtn.classList.add('hidden');
+          }
+        },
         onGift(d) {
           if (!d) return;
           if (d.giftType === 1 && !d.repeatEnd) return;
@@ -2177,6 +2362,10 @@
           renderCountersAndFeeds();
         }
       };
+
+      window.__tikpulseGetHostChats = () => state.chats || [];
+      window.__tikpulseGetRivalChats = () => state.rivalChats || [];
+      window.__tikpulseClearDualChats = () => { state.chats = []; state.rivalChats = []; renderCountersAndFeeds(); };
 
       window.__tikpulseApplyBattleUpdate = function (playersArr) {
         if (!Array.isArray(playersArr) || !playersArr.length) return;
@@ -2749,6 +2938,219 @@
     })();
   </script>
 
+  <script>
+    (function () {
+      let dualFontSize = Number(localStorage.getItem('tikpulse_dual_chat_font') || 16);
+      if (!Number.isFinite(dualFontSize) || dualFontSize < 12 || dualFontSize > 32) dualFontSize = 16;
+
+      function applyDualFont(px) {
+        dualFontSize = Math.max(12, Math.min(32, Number(px) || 16));
+        try { localStorage.setItem('tikpulse_dual_chat_font', String(dualFontSize)); } catch (_) {}
+        const sl = document.getElementById('dualChatFontSlider');
+        const lb = document.getElementById('dualChatFontLabel');
+        if (sl) sl.value = String(dualFontSize);
+        if (lb) lb.textContent = dualFontSize + 'px';
+        window.renderDualChats();
+      }
+
+      window.renderDualChats = function () {
+        const hostEl = document.getElementById('dualHostChatList');
+        const rivalEl = document.getElementById('dualRivalChatList');
+        if (!hostEl || !rivalEl) return;
+        const q = (document.getElementById('dualChatFilter')?.value || '').trim().toLowerCase();
+        const hostHandleEl = document.getElementById('dualHostHandle');
+        const inpUser = (document.getElementById('connectUserInput')?.value || '').trim();
+        if (hostHandleEl) hostHandleEl.textContent = inpUser ? '@' + inpUser.replace(/^@/, '') : '@anfitrion';
+
+        const hostMsgs = (window.__tikpulseGetHostChats ? window.__tikpulseGetHostChats() : []).filter(
+          (c) => !q || String(c.text || '').toLowerCase().includes(q) || String(c.user || '').toLowerCase().includes(q)
+        );
+        const rivalMsgs = (window.__tikpulseGetRivalChats ? window.__tikpulseGetRivalChats() : []).filter(
+          (c) => !q || String(c.text || '').toLowerCase().includes(q) || String(c.user || '').toLowerCase().includes(q)
+        );
+
+        const hCount = document.getElementById('dualHostCount');
+        const rCount = document.getElementById('dualRivalCount');
+        if (hCount) hCount.textContent = `${hostMsgs.length} msgs`;
+        if (rCount) rCount.textContent = `${rivalMsgs.length} msgs`;
+
+        hostEl.innerHTML = '';
+        if (!hostMsgs.length) {
+          hostEl.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">Esperando mensajes del chat del anfitrión...</div>';
+        } else {
+          hostMsgs.slice(0, 80).forEach((c) => {
+            const row = document.createElement('div');
+            row.className = 'px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-cyanNeon/15 leading-snug break-words';
+            row.style.fontSize = dualFontSize + 'px';
+            const u = document.createElement('span');
+            u.className = 'font-extrabold text-cyanNeon mr-2';
+            u.textContent = (c.user || '@user') + ':';
+            const t = document.createElement('span');
+            t.className = 'text-slate-100';
+            t.textContent = c.text || '';
+            row.append(u, t);
+            hostEl.appendChild(row);
+          });
+        }
+
+        rivalEl.innerHTML = '';
+        if (!rivalMsgs.length) {
+          rivalEl.innerHTML = '<div class="text-xs text-slate-500 text-center py-8">Se conecta solo en batalla PK o escribe el @usuario del rival arriba.</div>';
+        } else {
+          rivalMsgs.slice(0, 80).forEach((c) => {
+            const row = document.createElement('div');
+            row.className = 'px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-pinkNeon/15 leading-snug break-words';
+            row.style.fontSize = dualFontSize + 'px';
+            const u = document.createElement('span');
+            u.className = 'font-extrabold text-pink-300 mr-2';
+            u.textContent = (c.user || '@user') + ':';
+            const t = document.createElement('span');
+            t.className = 'text-slate-100';
+            t.textContent = c.text || '';
+            row.append(u, t);
+            rivalEl.appendChild(row);
+          });
+        }
+      };
+
+      document.getElementById('dualChatFontSlider')?.addEventListener('input', (e) => applyDualFont(e.target.value));
+      document.getElementById('btnDualFontUp')?.addEventListener('click', () => applyDualFont(dualFontSize + 2));
+      document.getElementById('btnDualFontDown')?.addEventListener('click', () => applyDualFont(dualFontSize - 2));
+      document.getElementById('dualChatFilter')?.addEventListener('input', () => window.renderDualChats());
+      document.getElementById('btnClearDualChats')?.addEventListener('click', () => {
+        if (window.__tikpulseClearDualChats) window.__tikpulseClearDualChats();
+        window.renderDualChats();
+      });
+
+      applyDualFont(dualFontSize);
+
+      // --- Módulo Ganancias LIVE + Historial /data + CSV ---
+      const EARN_CURRENCIES = { USD: { s: '$', r: 1 }, PEN: { s: 'S/', r: 3.75 }, EUR: { s: '€', r: 0.92 } };
+      let earnCurr = localStorage.getItem('tikpulse_earn_curr') || 'USD';
+      if (!EARN_CURRENCIES[earnCurr]) earnCurr = 'USD';
+      let lastEarnings = { sessionDiamonds: 0, enigmaDiamonds: 0, publicDiamonds: 0, startedAt: Date.now(), giftsLog: [] };
+      let earnHistoryCache = [];
+
+      function fmtEarn(diamonds) {
+        const c = EARN_CURRENCIES[earnCurr] || EARN_CURRENCIES.USD;
+        return `${c.s}${(Number(diamonds || 0) * 0.005 * c.r).toFixed(2)}`;
+      }
+
+      function renderEarningsPanel() {
+        const total = Number(lastEarnings.sessionDiamonds || 0);
+        const enig = Number(lastEarnings.enigmaDiamonds || 0);
+        const pub = Math.max(0, total - enig);
+        const ePct = total > 0 ? Math.round((enig / total) * 100) : 0;
+        const pPct = total > 0 ? 100 - ePct : 0;
+        const mins = Math.max(1, (Date.now() - Number(lastEarnings.startedAt || Date.now())) / 60000);
+        const perMin = Math.round(total / mins);
+
+        const elMoney = document.getElementById('earnKpiMoney');
+        if (elMoney) elMoney.textContent = fmtEarn(total);
+        const elDiam = document.getElementById('earnKpiDiamonds');
+        if (elDiam) elDiam.textContent = total.toLocaleString('es-ES');
+        const elRate = document.getElementById('earnKpiRate');
+        if (elRate) elRate.textContent = `${perMin.toLocaleString('es-ES')} 💎/min`;
+        const elPub = document.getElementById('earnKpiPublic');
+        if (elPub) elPub.textContent = `${pub.toLocaleString('es-ES')} 💎`;
+        const elPubP = document.getElementById('earnKpiPublicPct');
+        if (elPubP) elPubP.textContent = `${pPct}% del total`;
+        const elEnig = document.getElementById('earnKpiEnigma');
+        if (elEnig) elEnig.textContent = `${enig.toLocaleString('es-ES')} 💎`;
+        const elEnigP = document.getElementById('earnKpiEnigmaPct');
+        if (elEnigP) elEnigP.textContent = `${ePct}% del total`;
+
+        const pBar = document.getElementById('earnPublicBar');
+        const eBar = document.getElementById('earnEnigmaBar');
+        if (pBar) pBar.style.width = `${total > 0 ? pPct : 100}%`;
+        if (eBar) eBar.style.width = `${total > 0 ? ePct : 0}%`;
+      }
+
+      function renderEarnHistoryTable() {
+        const tbody = document.getElementById('earnHistoryBody');
+        if (!tbody) return;
+        const q = (document.getElementById('earnHistoryFilter')?.value || '').trim().toLowerCase();
+        const rows = earnHistoryCache.filter((x) => !q || String(x.username || '').toLowerCase().includes(q));
+        if (!rows.length) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-500">Sin creadores registrados todavía.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = rows.map((x) => `
+          <tr class="hover:bg-white/[0.03]">
+            <td class="py-2.5 pr-3 font-bold text-cyanNeon">@${String(x.username || '').replace(/[<>&"]/g, '')}</td>
+            <td class="py-2.5 px-3 font-semibold text-white">${Number(x.totalDiamonds || 0).toLocaleString('es-ES')} 💎</td>
+            <td class="py-2.5 px-3 text-purple-300">${Number(x.enigmaDiamonds || 0).toLocaleString('es-ES')} 💎</td>
+            <td class="py-2.5 px-3 font-extrabold text-emerald-400">${fmtEarn(x.totalDiamonds)}</td>
+            <td class="py-2.5 px-3 text-slate-400">${x.lastSeen ? new Date(x.lastSeen).toLocaleString('es-ES') : '-'}</td>
+            <td class="py-2.5 pl-3 text-right">
+              <button type="button" data-del-earn="${String(x.username || '').replace(/[<>&"]/g, '')}" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-[11px] font-bold">Borrar</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      async function fetchEarnHistory() {
+        try {
+          const r = await fetch('/api/earnings/history');
+          if (!r.ok) return;
+          earnHistoryCache = await r.json();
+          renderEarnHistoryTable();
+        } catch (_) {}
+      }
+
+      window.__tikpulseOnEarnings = function (d) {
+        if (!d) return;
+        lastEarnings = d;
+        renderEarningsPanel();
+        fetchEarnHistory();
+      };
+
+      document.querySelectorAll('.earn-curr-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          earnCurr = btn.getAttribute('data-earn-curr') || 'USD';
+          try { localStorage.setItem('tikpulse_earn_curr', earnCurr); } catch (_) {}
+          document.querySelectorAll('.earn-curr-btn').forEach((b) => {
+            b.className = 'earn-curr-btn px-2.5 py-1 rounded-lg text-slate-400 hover:text-white';
+          });
+          btn.className = 'earn-curr-btn px-2.5 py-1 rounded-lg bg-white/15 text-white';
+          renderEarningsPanel();
+          renderEarnHistoryTable();
+        });
+      });
+
+      document.getElementById('earnHistoryFilter')?.addEventListener('input', renderEarnHistoryTable);
+      document.getElementById('btnRefreshEarnHistory')?.addEventListener('click', fetchEarnHistory);
+
+      document.getElementById('earnHistoryBody')?.addEventListener('click', async (e) => {
+        const delBtn = e.target.closest('[data-del-earn]');
+        if (!delBtn) return;
+        const u = delBtn.getAttribute('data-del-earn');
+        await fetch('/api/earnings/history/' + encodeURIComponent(u), { method: 'DELETE' });
+        fetchEarnHistory();
+      });
+
+      document.getElementById('btnExportEarningsCsv')?.addEventListener('click', () => {
+        const logs = Array.isArray(lastEarnings.giftsLog) ? lastEarnings.giftsLog : [];
+        const lines = ['Hora,Usuario,Tipo,Regalo,Cantidad,Diamantes,USD_Estimado'];
+        logs.forEach((g) => {
+          const safe = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+          lines.push([safe(g.time), safe(g.user), safe(g.isEnigma ? 'Enigma' : 'Publico'), safe(g.giftName), g.repeatCount || 1, g.diamonds || 0, g.usd || 0].join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `tikpulse-ganancias-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      fetchEarnHistory();
+      renderEarningsPanel();
+    })();
+  </script>
   <script src="/socket.io/socket.io.js"></script>
   <script>
     (function () {
@@ -2880,6 +3282,29 @@
       socket.on('tiktok:viewers', (d) => window.__tikpulseLive && window.__tikpulseLive.onViewers(d));
       socket.on('tiktok:gifts_catalog', (list) => window.__tikpulseApplyLiveGifts && window.__tikpulseApplyLiveGifts(list));
       socket.on('tiktok:battle_update', (battleData) => window.__tikpulseLive && window.__tikpulseLive.onBattleUpdate(battleData));
+      socket.on('battle:multi_update', (battleData) => window.__tikpulseLive && window.__tikpulseLive.onBattleUpdate(battleData));
+      socket.on('tiktok:rival_chat', (d) => window.__tikpulseLive && window.__tikpulseLive.onRivalChat && window.__tikpulseLive.onRivalChat(d));
+      socket.on('tiktok:rival_status', (d) => window.__tikpulseLive && window.__tikpulseLive.onRivalStatus && window.__tikpulseLive.onRivalStatus(d));
+      socket.on('tiktok:earnings_update', (d) => window.__tikpulseOnEarnings && window.__tikpulseOnEarnings(d));
+
+      const rivalForm = document.getElementById('rivalConnectForm');
+      const rivalInp = document.getElementById('rivalUserInput');
+      const rivalDiscBtn = document.getElementById('btnDisconnectRival');
+      if (rivalForm && rivalInp) {
+        rivalForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const u = rivalInp.value.replace(/^@/, '').trim();
+          if (!u) return;
+          const secret = secretInput ? secretInput.value.trim() : (sessionStorage.getItem('tikpulse_secret') || '');
+          socket.emit('rival:connect', { username: u, token: getToken(), secret });
+        });
+      }
+      if (rivalDiscBtn) {
+        rivalDiscBtn.addEventListener('click', () => {
+          const secret = secretInput ? secretInput.value.trim() : (sessionStorage.getItem('tikpulse_secret') || '');
+          socket.emit('rival:disconnect', { token: getToken(), secret });
+        });
+      }
     })();
   </script>
 </body>
