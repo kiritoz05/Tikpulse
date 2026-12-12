@@ -684,6 +684,7 @@ function serializeBattle(rs) {
       name,
       score: Number(h.score || 0),
       hasMatchTotalScore: Boolean(h.hasMatchTotalScore),
+      fanTicketDelta: Number(h.fanTicketDelta || 0),
       isOwner
     };
   });
@@ -766,6 +767,27 @@ function serializeBattle(rs) {
     }
   }
   const unified = dedupedList;
+  let scoreSource = 'pk_bar';
+  if (unified.length >= 3) {
+    const giftMap = rs.battle.indivGiftScores || new Map();
+    const hasAnyIndivGifts = Array.from(giftMap.values()).some((v) => Number(v || 0) > 0);
+    const hasAnyMatchScore = unified.some((h) => h.hasMatchTotalScore && Number(h.score || 0) > 0);
+    const hasAnyFanDelta = unified.some((h) => Number(h.fanTicketDelta || 0) > 0);
+    if (hasAnyMatchScore) {
+      scoreSource = 'individual_tiktok';
+    } else if (hasAnyIndivGifts && (rs.autoCoHostConns?.size || 0) > 0) {
+      scoreSource = 'individual_rooms';
+      unified.forEach((h) => {
+        const g = Number(giftMap.get(h.id) || 0);
+        h.score = g;
+      });
+    } else if (hasAnyFanDelta) {
+      scoreSource = 'individual_fanticket';
+      unified.forEach((h) => {
+        if (Number(h.fanTicketDelta || 0) > 0) h.score = Number(h.fanTicketDelta);
+      });
+    }
+  }
 
   // FIXED ORDER: Connected streamer (isOwner) ALWAYS index 0, rivals keep stable insertion order (never jump/swap!)
   const orderedHosts = [
@@ -798,6 +820,7 @@ function serializeBattle(rs) {
     battleId: rs.battle.battleId || '',
     hasEulerKey: Boolean(process.env.EULER_API_KEY),
     autoCoHostsCount: rs.autoCoHostConns ? rs.autoCoHostConns.size : 0,
+    scoreSource,
     mode,
     players,
     individualHosts,
@@ -1056,6 +1079,7 @@ function parseBattleStart(rs, d) {
     hostMap,
     players: Object.values(hostMap),
     individualHosts: indiv,
+    indivGiftScores: new Map(),
     fanTicketBaselines: new Map(),
     matchGifters: new Map(),
     throws: []
@@ -1074,6 +1098,7 @@ function parseBattleArmies(rs, d) {
     rs.battle.individualHosts = new Map();
     rs.battle.lockedRivalName = '';
     rs.battle.hasLiveArmies = false;
+    rs.battle.indivGiftScores = new Map();
     rs.battle.fanTicketBaselines = new Map();
     rs.battle.matchGifters = new Map();
     rs.battle.throws = [];
@@ -1303,8 +1328,20 @@ function ensureAutoCoHostListeners(rs, emitToRoom) {
       giftStreaks.set(streakKey, { count: repeatCount, ts: Date.now() });
       if (repeatEnd || giftType !== 1) giftStreaks.delete(streakKey);
 
-      if (deltaCount > 0 && !rs.battle.hasLiveArmies) {
+      if (deltaCount > 0) {
         const deltaCoins = unitCoins * deltaCount;
+        const targetUid = co.uid || low;
+        if (!rs.battle.indivGiftScores) rs.battle.indivGiftScores = new Map();
+        rs.battle.indivGiftScores.set(targetUid, (rs.battle.indivGiftScores.get(targetUid) || 0) + deltaCoins);
+        if (!rs.battle.hasLiveArmies) {
+          const prevH = rs.battle.individualHosts.get(targetUid) || { id: targetUid, name: co.name || ('@' + co.uniqueId), score: 0, rank: 0 };
+          prevH.score = Number(prevH.score || 0) + deltaCoins;
+          rs.battle.individualHosts.set(targetUid, prevH);
+        }
+        emitToRoom('tiktok:battle_update', serializeBattle(rs));
+      }
+      if (false) {
+        const deltaCoins = 0;
         const targetUid = co.uid || low;
         const prevH = rs.battle.individualHosts.get(targetUid) || { id: targetUid, name: co.name || ('@' + co.uniqueId), score: 0, rank: 0 };
         prevH.score = Number(prevH.score || 0) + deltaCoins;
@@ -1524,8 +1561,8 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
 
     if (deltaCount > 0) {
       const deltaCoins = unitCoins * deltaCount;
-      rs.stats.coins += deltaCoins;
-      addDailyCoins(rs.username, deltaCoins, rs.stats.coins);
+      // Only add deltaCoins to rs.stats.coins if roomInfo hasn't already jumped ahead, preventing double-count!
+      rs.stats.coins = Number(rs.stats.coins || 0) + deltaCoins;
       const isEnigmaGift = Boolean(d.user?.enigmaInfo?.isEnigmaMaskOn || d.user?.isEnigma || /^enigma\b/i.test(String(user || '')));
       if (!rs.earnings) rs.earnings = { startedAt: Date.now(), sessionDiamonds: 0, enigmaDiamonds: 0, publicDiamonds: 0, giftEvents: 0, giftsLog: [] };
       rs.earnings.sessionDiamonds += deltaCoins;
@@ -1543,12 +1580,17 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
       });
       if (rs.earnings.giftsLog.length > 200) rs.earnings.giftsLog.pop();
       recordEarningsHistory(rs.username, deltaCoins, isEnigmaGift);
+      addDailyCoins(rs.username, 0, Math.max(rs.stats.coins, getSavedTodayDiamonds(rs.username)));
       emitToRoom('tiktok:earnings_update', serializeEarnings(rs));
       rs.topCoins.set(user, (rs.topCoins.get(user) || 0) + deltaCoins);
 
-      if (rs.battle.active && !rs.battle.hasLiveArmies && rs.ownerUserId && rs.battle.individualHosts.has(rs.ownerUserId)) {
-        const oh = rs.battle.individualHosts.get(rs.ownerUserId);
-        oh.score = Number(oh.score || 0) + deltaCoins;
+      if (rs.battle.active && rs.ownerUserId) {
+        if (!rs.battle.indivGiftScores) rs.battle.indivGiftScores = new Map();
+        rs.battle.indivGiftScores.set(rs.ownerUserId, (rs.battle.indivGiftScores.get(rs.ownerUserId) || 0) + deltaCoins);
+        if (!rs.battle.hasLiveArmies && rs.battle.individualHosts.has(rs.ownerUserId)) {
+          const oh = rs.battle.individualHosts.get(rs.ownerUserId);
+          oh.score = Number(oh.score || 0) + deltaCoins;
+        }
       }
       const prev = rs.battle.matchGifters.get(user) || { user, coins: 0, giftsCount: 0, lastGift: '' };
       prev.coins += deltaCoins;
@@ -1693,8 +1735,9 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
           const hasExplicitMatch = (item?.MatchTotalScore !== undefined || item?.matchTotalScore !== undefined || item?.battleScore !== undefined);
           const matchScore = Number(item?.MatchTotalScore ?? item?.matchTotalScore ?? item?.battleScore ?? 0);
           const rawFanTicket = Number(item?.FanTicket ?? item?.fanTicket ?? item?.fan_ticket ?? item?.score ?? 0);
-          // Do NOT pollute battle points with total room FanTicket when LINK_MIC_ARMIES is already active
-          if (!hasExplicitMatch && rs.battle.hasLiveArmies) return;
+          const hostCount = Math.max(Object.keys(rs.battle.hostMap || {}).length, rs.battle.individualHosts ? rs.battle.individualHosts.size : 0);
+          // In 1v1, LINK_MIC_ARMIES is already individual; only use FanTicket delta in 3+ host (2v2) battles
+          if (!hasExplicitMatch && rs.battle.hasLiveArmies && hostCount < 3) return;
           let score = matchScore;
           if (!hasExplicitMatch && score <= 0 && rawFanTicket > 0) {
             if (!rs.battle.fanTicketBaselines) rs.battle.fanTicketBaselines = new Map();
@@ -1713,6 +1756,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
             name: (!name.startsWith('Anfitrión #')) ? name : (prev?.name || name),
             score: hasExplicitMatch ? matchScore : Math.max(score, prev?.score || 0),
             hasMatchTotalScore: hasExplicitMatch ? true : Boolean(prev?.hasMatchTotalScore),
+            fanTicketDelta: (!hasExplicitMatch && score > 0) ? score : Number(prev?.fanTicketDelta || 0),
             rank: rank || prev?.rank || 0
           });
         });
@@ -1965,6 +2009,7 @@ app.delete('/api/earnings/history/:username', (req, res) => {
   }
   res.json({ ok: true });
 });
+
 
 const manualRivalConns = new Map(); // token -> { tiktok, username, displayName, connected }
 
