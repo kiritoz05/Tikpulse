@@ -442,7 +442,7 @@
             <button type="button" data-tts-engine="google" class="tts-engine-btn subtab-btn active p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-cyanNeon">🌐 Google + Efectos</div><div class="text-[10px] text-emerald-300 mt-0.5 font-semibold">GRATIS · 16 acentos</div></button>
             <button type="button" data-tts-engine="streamelements" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🗣️ StreamElements</div><div class="text-[10px] text-amber-300 mt-0.5 font-semibold">GRATIS · Polly 14 voces</div></button>
             <button type="button" data-tts-engine="fish" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🐟 Fish Audio IA</div><div class="text-[10px] text-cyanNeon mt-0.5">Voces tts-voices.js</div></button>
-            <button type="button" data-tts-engine="elevenlabs" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">✨ ElevenLabs IA</div><div class="text-[10px] text-pink-300 mt-0.5">Voces tts-voices.js</div></button>
+            <button type="button" data-tts-engine="elevenlabs" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">✨ ElevenLabs IA</div><div class="text-[10px] text-pink-300 mt-0.5">Clonadas + Flash v2.5</div></button>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -503,15 +503,37 @@
                 </div>
               </div>
 
-              <!-- ELEVENLABS (SIN PEDIR API KEY EN LA WEB · USA RAILWAY + tts-voices.js) -->
+              <!-- ELEVENLABS (CARGA AUTOMÁTICA DE VOCES CLONADAS + tts-voices.js) -->
               <div id="boxElevenLabs" class="hidden bg-pinkNeon/10 border border-pinkNeon/35 rounded-xl p-3.5 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-pink-200">✨ ElevenLabs IA · Lista desde tts-voices.js</span>
-                  <span id="elKeyBadge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold">Verificando Railway...</span>
+                  <span class="text-xs font-bold text-pink-200">✨ ElevenLabs IA · Voces clonadas automáticas</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="elKeyBadge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold">Verificando servidor...</span>
+                    <button id="btnRefreshElVoices" type="button" class="text-[10px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-200 font-bold" title="Recargar voces desde tu cuenta de ElevenLabs">🔄 Voces</button>
+                  </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <div><label class="block text-[11px] text-slate-300 mb-1">Elegir voz (edita tts-voices.js en GitHub)</label><select id="elVoiceSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white"><option value="EXAVITQu4vr4xnSDxMaL">Bella (Femenina suave)</option></select></div>
-                  <div><label class="block text-[11px] text-slate-300 mb-1">Voice ID extra (opcional)</label><input id="elCustomVoiceId" type="text" placeholder="Opcional si ya está en tts-voices.js" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs font-mono text-cyanNeon" /></div>
+                  <div>
+                    <label class="block text-[11px] text-slate-300 mb-1">Elegir voz (tus clones salen primero)</label>
+                    <select id="elVoiceSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white"><option value="EXAVITQu4vr4xnSDxMaL">Bella (Femenina suave)</option></select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-slate-300 mb-1">Modelo ElevenLabs</label>
+                    <select id="elModelSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white">
+                      <option value="eleven_flash_v2_5">⚡ Flash v2.5 (Rápido · 2x créditos)</option>
+                      <option value="eleven_turbo_v2_5">🚀 Turbo v2.5 (Equilibrado · 2x créditos)</option>
+                      <option value="eleven_multilingual_v2">🎭 Multilingual v2 (Máx. expresividad)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                  <div class="sm:col-span-8">
+                    <label class="block text-[11px] text-slate-300 mb-1">Voice ID manual extra (déjalo vacío para usar el selector)</label>
+                    <input id="elCustomVoiceId" type="text" placeholder="Opcional · sobrescribe el selector de arriba" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs font-mono text-cyanNeon" />
+                  </div>
+                  <div class="sm:col-span-4">
+                    <button id="btnTestElVoice" type="button" class="w-full px-3 py-2 rounded-lg bg-pinkNeon/20 hover:bg-pinkNeon/30 border border-pinkNeon/40 text-xs font-extrabold text-pink-200">▶ Probar Voz</button>
+                  </div>
                 </div>
               </div>
 
@@ -1009,6 +1031,7 @@
         elApiKey: '',
         elVoiceId: 'EXAVITQu4vr4xnSDxMaL',
         elCustomVoiceId: '',
+        elModel: 'eleven_flash_v2_5',
         fishApiKey: '',
         fishRefId: '',
         fishVoiceId: '',
@@ -1387,6 +1410,7 @@
           model = state.fishModel || 's2.1-pro-free';
         } else if (eng === 'elevenlabs') {
           voice = (state.elCustomVoiceId.trim() || state.elVoiceId || 'EXAVITQu4vr4xnSDxMaL');
+          model = state.elModel || 'eleven_flash_v2_5';
         }
         const params = new URLSearchParams({
           engine: eng,
@@ -2607,6 +2631,20 @@
         if (savedFishModel) { state.fishModel = savedFishModel; document.getElementById('fishModelSelect').value = savedFishModel; }
       } catch (_) {}
       document.getElementById('elVoiceSelect').addEventListener('change', (e) => { state.elVoiceId = e.target.value; });
+      document.getElementById('elModelSelect')?.addEventListener('change', (e) => {
+        state.elModel = e.target.value;
+        try { localStorage.setItem('tikpulse_el_model', state.elModel); } catch (_) {}
+      });
+      document.getElementById('btnTestElVoice')?.addEventListener('click', () => {
+        state.ttsEngine = 'elevenlabs';
+        document.querySelectorAll('[data-tts-engine]').forEach((x) => x.classList.toggle('active', x.getAttribute('data-tts-engine') === 'elevenlabs'));
+        document.getElementById('boxStreamElements')?.classList.add('hidden');
+        document.getElementById('boxGoogleTts')?.classList.add('hidden');
+        document.getElementById('boxFishAudio')?.classList.add('hidden');
+        document.getElementById('boxElevenLabs')?.classList.remove('hidden');
+        unlockMobileAudio();
+        enqueueTts('¡Hola! Esta es tu voz clonada de ElevenLabs lista para tu directo de TikTok.', 'Prueba ElevenLabs', true);
+      });
       document.getElementById('elCustomVoiceId').addEventListener('input', (e) => {
         state.elCustomVoiceId = e.target.value;
         try { localStorage.setItem('tikpulse_el_custom_vid', state.elCustomVoiceId); } catch (_) {}
@@ -2617,6 +2655,12 @@
           state.elCustomVoiceId = savedVid;
           const inp = document.getElementById('elCustomVoiceId');
           if (inp) inp.value = savedVid;
+        }
+        const savedElModel = localStorage.getItem('tikpulse_el_model');
+        if (savedElModel) {
+          state.elModel = savedElModel;
+          const ms = document.getElementById('elModelSelect');
+          if (ms) ms.value = savedElModel;
         }
       } catch (_) {}
 
@@ -2881,20 +2925,23 @@
         e.target.value = '';
       });
 
-      async function loadServerTtsVoices() {
+      async function loadServerTtsVoices(forceRefresh = false) {
         try {
-          const res = await fetch('/api/tts/voices');
+          const res = await fetch('/api/tts/voices' + (forceRefresh ? '?refresh=1' : ''));
           const d = await res.json();
           const fBadge = document.getElementById('fishKeyBadge');
           if (fBadge) {
-            fBadge.textContent = d.hasFishKey ? '✅ API activa en Railway' : '⚠️ Agrega FISH_API_KEY en Railway';
+            fBadge.textContent = d.hasFishKey ? '✅ API activa' : '⚠️ Agrega FISH_API_KEY';
             fBadge.className = d.hasFishKey
               ? 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold'
               : 'text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold';
           }
           const eBadge = document.getElementById('elKeyBadge');
           if (eBadge) {
-            eBadge.textContent = d.hasElevenLabsKey ? '✅ API activa en Railway' : '⚠️ Agrega ELEVENLABS_API_KEY en Railway';
+            const cCount = Number(d.clonedCount || 0);
+            eBadge.textContent = d.hasElevenLabsKey
+              ? (cCount > 0 ? `✅ API activa · ${cCount} ${cCount === 1 ? 'voz clonada' : 'voces clonadas'}` : '✅ API activa')
+              : '⚠️ Agrega ELEVENLABS_API_KEY';
             eBadge.className = d.hasElevenLabsKey
               ? 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold'
               : 'text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold';
@@ -2909,7 +2956,13 @@
               fSel.appendChild(opt);
             });
             const savedFv = localStorage.getItem('tikpulse_fish_voice_id');
-            if (savedFv !== null) { state.fishVoiceId = savedFv; fSel.value = savedFv; }
+            if (savedFv !== null && d.fishVoices.some((v) => (v.id || '') === savedFv)) {
+              state.fishVoiceId = savedFv;
+              fSel.value = savedFv;
+            } else {
+              state.fishVoiceId = d.fishVoices[0].id || '';
+              fSel.value = state.fishVoiceId;
+            }
           }
           const eSel = document.getElementById('elVoiceSelect');
           if (eSel && Array.isArray(d.elevenLabsVoices) && d.elevenLabsVoices.length) {
@@ -2921,10 +2974,18 @@
               eSel.appendChild(opt);
             });
             const savedEv = localStorage.getItem('tikpulse_el_voice_id');
-            if (savedEv) { state.elVoiceId = savedEv; eSel.value = savedEv; }
+            if (savedEv && d.elevenLabsVoices.some((v) => v.id === savedEv)) {
+              state.elVoiceId = savedEv;
+              eSel.value = savedEv;
+            } else {
+              state.elVoiceId = d.elevenLabsVoices[0].id || 'EXAVITQu4vr4xnSDxMaL';
+              eSel.value = state.elVoiceId;
+            }
           }
+          if (forceRefresh) toast('Voces de ElevenLabs actualizadas');
         } catch (_) {}
       }
+      document.getElementById('btnRefreshElVoices')?.addEventListener('click', () => loadServerTtsVoices(true));
       document.getElementById('fishVoiceSelect')?.addEventListener('change', (e) => {
         state.fishVoiceId = e.target.value;
         try { localStorage.setItem('tikpulse_fish_voice_id', state.fishVoiceId); } catch (_) {}
