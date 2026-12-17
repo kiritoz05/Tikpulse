@@ -155,8 +155,13 @@ app.get('/api/tts/speak', async (req, res) => {
           usedEngine = `fish(${fishModel})`;
         } else {
           const errBody = await up.text().catch(() => '');
-          errNote = `Fish ${up.status}`;
-          console.warn(`[TikPulse TTS] ${errNote}:`, errBody.slice(0, 180));
+          let detail = '';
+          try {
+            const j = JSON.parse(errBody);
+            detail = j?.message || j?.detail?.message || j?.detail || '';
+          } catch (_) {}
+          errNote = `Fish ${up.status}${detail ? ': ' + String(detail).slice(0, 80) : ''}`;
+          console.warn(`[TikPulse TTS] ${errNote}`, errBody.slice(0, 200));
         }
       }
     } else if (engine === 'elevenlabs') {
@@ -307,19 +312,109 @@ async function fetchElevenLabsClonedVoices(forceRefresh = false) {
   }
 }
 
+let fishVoicesCache = { ts: 0, cloned: [], community: [] };
+
+async function fetchFishAudioVoices(forceRefresh = false) {
+  const apiKey = String(process.env.FISH_API_KEY || '').trim();
+  if (!apiKey) return { cloned: [], community: [] };
+  if (!forceRefresh && (Date.now() - fishVoicesCache.ts) < 60000 && (fishVoicesCache.cloned.length || fishVoicesCache.community.length)) {
+    return { cloned: fishVoicesCache.cloned, community: fishVoicesCache.community };
+  }
+  const headers = { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' };
+  const parseItems = (data) => {
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data)) return data;
+    return [];
+  };
+  let cloned = fishVoicesCache.cloned;
+  let community = fishVoicesCache.community;
+
+  const [selfRes, esRes] = await Promise.allSettled([
+    fetch('https://api.fish.audio/model?self=true&page_size=50&page_number=1', {
+      headers,
+      signal: AbortSignal.timeout(6500)
+    }),
+    fetch('https://api.fish.audio/model?page_size=15&page_number=1&language=es&sort_by=task_count', {
+      headers,
+      signal: AbortSignal.timeout(6500)
+    })
+  ]);
+
+  if (selfRes.status === 'fulfilled') {
+    if (selfRes.value.ok) {
+      const data = await selfRes.value.json().catch(() => null);
+      cloned = parseItems(data)
+        .filter((m) => m && (m._id || m.id) && (!m.type || String(m.type).toLowerCase() === 'tts'))
+        .map((m) => {
+          const vis = String(m.visibility || '').toLowerCase();
+          const tag = vis === 'private' ? 'Clonada · Privada' : 'Clonada';
+          const title = String(m.title || m.name || 'Mi Voz Fish').trim();
+          return {
+            name: `🎙️ ${title} (${tag})`,
+            id: String(m._id || m.id).trim(),
+            isCloned: true
+          };
+        });
+    } else {
+      console.warn(`[TikPulse TTS] No se pudieron listar voces clonadas de Fish Audio (${selfRes.value.status})`);
+    }
+  } else {
+    console.warn('[TikPulse TTS] Error consultando voces clonadas de Fish Audio:', selfRes.reason?.message || selfRes.reason);
+  }
+
+  if (esRes.status === 'fulfilled' && esRes.value.ok) {
+    const data = await esRes.value.json().catch(() => null);
+    community = parseItems(data)
+      .filter((m) => m && (m._id || m.id) && (!m.type || String(m.type).toLowerCase() === 'tts'))
+      .map((m) => {
+        const title = String(m.title || m.name || 'Voz Español').trim();
+        return {
+          name: `🌎 ${title} (ES)`,
+          id: String(m._id || m.id).trim(),
+          isCloned: false
+        };
+      });
+  }
+
+  fishVoicesCache = { ts: Date.now(), cloned, community };
+  return { cloned, community };
+}
+
 app.get('/api/tts/voices', async (req, res) => {
   const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
   const staticEl = Array.isArray(ttsVoicesConfig.elevenLabsVoices) ? ttsVoicesConfig.elevenLabsVoices : [];
-  const autoCloned = await fetchElevenLabsClonedVoices(forceRefresh);
-  const seen = new Set(autoCloned.map((v) => v.id));
-  const mergedEl = [...autoCloned, ...staticEl.filter((v) => !seen.has(v.id))];
+  const staticFish = Array.isArray(ttsVoicesConfig.fishVoices) ? ttsVoicesConfig.fishVoices : [];
+
+  const [autoEl, autoFish] = await Promise.all([
+    fetchElevenLabsClonedVoices(forceRefresh),
+    fetchFishAudioVoices(forceRefresh)
+  ]);
+
+  const seenEl = new Set(autoEl.map((v) => v.id));
+  const mergedEl = [...autoEl, ...staticEl.filter((v) => !seenEl.has(v.id))];
+
+  const staticFishNamed = staticFish.filter((v) => v && v.id);
+  const staticFishDefault = staticFish.filter((v) => v && !v.id);
+  const seenFish = new Set();
+  const mergedFish = [];
+  for (const v of [...autoFish.cloned, ...staticFishNamed, ...autoFish.community, ...staticFishDefault]) {
+    const key = String(v.id || '');
+    if (seenFish.has(key)) continue;
+    seenFish.add(key);
+    mergedFish.push(v);
+  }
+  if (!mergedFish.length) {
+    mergedFish.push({ name: '🐟 Voz por defecto Fish Audio (s2.1)', id: '' });
+  }
 
   res.json({
     hasFishKey: Boolean(process.env.FISH_API_KEY),
     hasElevenLabsKey: Boolean(process.env.ELEVENLABS_API_KEY),
     elevenLabsModelDefault: String(process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2').trim(),
-    clonedCount: autoCloned.length,
-    fishVoices: Array.isArray(ttsVoicesConfig.fishVoices) ? ttsVoicesConfig.fishVoices : [],
+    clonedCount: autoEl.length,
+    fishClonedCount: autoFish.cloned.length,
+    fishVoices: mergedFish,
     elevenLabsVoices: mergedEl
   });
 });
@@ -374,7 +469,7 @@ app.post('/api/tts/fish', async (req, res) => {
 
   const text = String(req.body?.text || '').trim().slice(0, 260);
   const referenceId = String(req.body?.referenceId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
-  const allowedModels = new Set(['s2.1-pro-free', 's2.1-pro', 's2-pro']);
+  const allowedModels = new Set(['s2.1-pro-free', 's2.1-pro', 's2-pro', 's1', 'speech-1.6', 'speech-1.5']);
   const reqModel = String(req.body?.model || 's2.1-pro-free').trim();
   const model = allowedModels.has(reqModel) ? reqModel : 's2.1-pro-free';
   if (!text) return res.status(400).json({ error: 'Texto vacío' });
