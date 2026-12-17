@@ -70,9 +70,42 @@ let ttsVoicesConfig = { fishVoices: [], elevenLabsVoices: [] };
 try { ttsVoicesConfig = require('./tts-voices'); } catch (_) {}
 
 
+const SE_TO_EDGE_VOICE = {
+  Mia: 'es-MX-DaliaNeural',
+  Lupe: 'es-US-PalomaNeural',
+  Miguel: 'es-MX-JorgeNeural',
+  Penelope: 'es-US-PalomaNeural',
+  Lucia: 'es-ES-ElviraNeural',
+  Conchita: 'es-ES-ElviraNeural',
+  Enrique: 'es-ES-AlvaroNeural',
+  Vitoria: 'pt-BR-FranciscaNeural',
+  Camila: 'pt-BR-ThalitaNeural',
+  Ricardo: 'pt-BR-AntonioNeural',
+  Brian: 'en-GB-RyanNeural',
+  Joanna: 'en-US-JennyNeural',
+  Matthew: 'en-US-GuyNeural',
+  Ivy: 'en-US-AnaNeural'
+};
+
+async function synthesizeEdgeMp3(text, edgeVoice = 'es-MX-DaliaNeural') {
+  const edgeMod = await import('edge-tts-universal');
+  const EdgeTTS = edgeMod.EdgeTTS || edgeMod.UniversalEdgeTTS || edgeMod.default?.EdgeTTS;
+  if (!EdgeTTS) throw new Error('EdgeTTS no disponible');
+  const tts = new EdgeTTS(String(text || '').slice(0, 240), edgeVoice);
+  const result = await Promise.race([
+    tts.synthesize(),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('Edge timeout')), 6000))
+  ]);
+  const arrBuf = await result.audio.arrayBuffer();
+  const buf = Buffer.from(arrBuf);
+  if (!buf.length) throw new Error('Edge audio vacío');
+  return buf;
+}
+
 async function synthesizeGoogleMp3(text, lang = 'es-PE') {
   const cleanLang = String(lang || 'es-PE').replace(/[^a-zA-Z-]/g, '') || 'es-PE';
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(cleanLang)}&q=${encodeURIComponent(text)}`;
+  const safeText = String(text || '').trim().slice(0, 190);
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(cleanLang)}&q=${encodeURIComponent(safeText)}`;
   const up = await fetch(url, {
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -90,7 +123,7 @@ app.get('/api/tts/speak', async (req, res) => {
   const text = String(req.query.text || '').trim().slice(0, 240);
   const engine = String(req.query.engine || 'google').trim().toLowerCase();
   const voice = String(req.query.voice || '').trim();
-  const model = String(req.query.model || 's2.1-pro-free').trim();
+  const model = String(req.query.model || '').trim();
   if (!text) return res.status(400).send('Texto vacío');
 
   let audioBuf = null;
@@ -98,94 +131,142 @@ app.get('/api/tts/speak', async (req, res) => {
   let errNote = '';
 
   try {
-    if (engine === 'fish' && process.env.FISH_API_KEY) {
-      const allowedModels = new Set(['s2.1-pro-free', 's2.1-pro', 's2-pro']);
-      const fishModel = allowedModels.has(model) ? model : 's2.1-pro-free';
-      const refId = voice.replace(/[^a-zA-Z0-9_-]/g, '');
-      const payload = { text, format: 'mp3', latency: 'balanced', normalize: true };
-      if (refId) payload.reference_id = refId;
-      const up = await fetch('https://api.fish.audio/v1/tts', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${process.env.FISH_API_KEY.trim()}`,
-          'Content-Type': 'application/json',
-          model: fishModel
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(7000)
-      });
-      if (up.ok) audioBuf = Buffer.from(await up.arrayBuffer());
-      else errNote = `Fish ${up.status}`;
-    } else if (engine === 'elevenlabs' && process.env.ELEVENLABS_API_KEY) {
-      const vid = (voice || 'EXAVITQu4vr4xnSDxMaL').replace(/[^a-zA-Z0-9]/g, '');
-      const allowedElModels = new Set(['eleven_flash_v2_5', 'eleven_turbo_v2_5', 'eleven_multilingual_v2', 'eleven_v3']);
-      const envElModel = String(process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5').trim();
-      const elModel = allowedElModels.has(model) ? model : (allowedElModels.has(envElModel) ? envElModel : 'eleven_flash_v2_5');
-      const up = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${vid}?output_format=mp3_44100_128`, {
-        method: 'POST',
-        headers: {
-          'xi-api-key': process.env.ELEVENLABS_API_KEY.trim(),
-          'Content-Type': 'application/json',
-          Accept: 'audio/mpeg'
-        },
-        body: JSON.stringify({
-          text,
-          model_id: elModel,
-          voice_settings: { stability: 0.5, similarity_boost: 0.8 }
-        }),
-        signal: AbortSignal.timeout(9000)
-      });
-      if (up.ok) audioBuf = Buffer.from(await up.arrayBuffer());
-      else {
-        const errBody = await up.text().catch(() => '');
-        errNote = `ElevenLabs ${up.status}`;
-        console.warn(`[TikPulse TTS] ${errNote}:`, errBody.slice(0, 180));
+    if (engine === 'fish') {
+      if (!process.env.FISH_API_KEY) {
+        errNote = 'Falta FISH_API_KEY en el servidor';
+      } else {
+        const allowedModels = new Set(['s2.1-pro-free', 's2.1-pro', 's2-pro', 's1', 'speech-1.6', 'speech-1.5']);
+        const fishModel = allowedModels.has(model) ? model : 's2.1-pro-free';
+        const refId = voice.replace(/[^a-zA-Z0-9_-]/g, '');
+        const payload = { text, format: 'mp3', latency: 'balanced', normalize: true };
+        if (refId) payload.reference_id = refId;
+        const up = await fetch('https://api.fish.audio/v1/tts', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${process.env.FISH_API_KEY.trim()}`,
+            'Content-Type': 'application/json',
+            model: fishModel
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(9000)
+        });
+        if (up.ok) {
+          audioBuf = Buffer.from(await up.arrayBuffer());
+          usedEngine = `fish(${fishModel})`;
+        } else {
+          const errBody = await up.text().catch(() => '');
+          errNote = `Fish ${up.status}`;
+          console.warn(`[TikPulse TTS] ${errNote}:`, errBody.slice(0, 180));
+        }
+      }
+    } else if (engine === 'elevenlabs') {
+      if (!process.env.ELEVENLABS_API_KEY) {
+        errNote = 'Falta ELEVENLABS_API_KEY en el servidor';
+      } else {
+        const vid = (voice || 'EXAVITQu4vr4xnSDxMaL').replace(/[^a-zA-Z0-9]/g, '');
+        const allowedElModels = new Set(['eleven_multilingual_v2', 'eleven_flash_v2_5', 'eleven_turbo_v2_5', 'eleven_v3']);
+        const envElModel = String(process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2').trim();
+        const elModel = allowedElModels.has(model) ? model : (allowedElModels.has(envElModel) ? envElModel : 'eleven_multilingual_v2');
+        const voiceSettings = {
+          stability: 0.45,
+          similarity_boost: 0.78,
+          use_speaker_boost: true
+        };
+        if (elModel === 'eleven_multilingual_v2') voiceSettings.style = 0.15;
+        const up = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${vid}?output_format=mp3_44100_128`, {
+          method: 'POST',
+          headers: {
+            'xi-api-key': process.env.ELEVENLABS_API_KEY.trim(),
+            'Content-Type': 'application/json',
+            Accept: 'audio/mpeg'
+          },
+          body: JSON.stringify({
+            text,
+            model_id: elModel,
+            voice_settings: voiceSettings
+          }),
+          signal: AbortSignal.timeout(12000)
+        });
+        if (up.ok) {
+          audioBuf = Buffer.from(await up.arrayBuffer());
+          usedEngine = `elevenlabs(${elModel})`;
+        } else {
+          const errBody = await up.text().catch(() => '');
+          let detail = '';
+          try {
+            const j = JSON.parse(errBody);
+            detail = j?.detail?.message || j?.detail?.status || j?.message || '';
+          } catch (_) {}
+          errNote = `ElevenLabs ${up.status}${detail ? ': ' + String(detail).slice(0, 80) : ''}`;
+          console.warn(`[TikPulse TTS] ${errNote}`, errBody.slice(0, 200));
+        }
       }
     } else if (engine === 'streamelements') {
       const seVoice = (voice || 'Mia').replace(/[^a-zA-Z]/g, '') || 'Mia';
+      // Try Edge Neural first when Streamlabs/SE fail, or try Streamlabs -> SE -> Edge Neural
       try {
         const sl = await fetch('https://streamlabs.com/polly/speak', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0', Referer: 'https://streamlabs.com/' },
           body: JSON.stringify({ voice: seVoice, text }),
-          signal: AbortSignal.timeout(4500)
+          signal: AbortSignal.timeout(3500)
         });
         if (sl.ok) {
           const j = await sl.json().catch(() => null);
           if (j?.speak_url) {
-            const a = await fetch(j.speak_url, { signal: AbortSignal.timeout(4500) });
-            if (a.ok) audioBuf = Buffer.from(await a.arrayBuffer());
+            const a = await fetch(j.speak_url, { signal: AbortSignal.timeout(3500) });
+            if (a.ok) {
+              audioBuf = Buffer.from(await a.arrayBuffer());
+              usedEngine = `polly(${seVoice})`;
+            }
           }
         }
       } catch (_) {}
-      if (!audioBuf) {
-        const se = await fetch(`https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(seVoice)}&text=${encodeURIComponent(text)}`, {
-          headers: { 'User-Agent': 'Mozilla/5.0' },
-          signal: AbortSignal.timeout(4500)
-        });
-        if (se.ok) audioBuf = Buffer.from(await se.arrayBuffer());
-        else errNote = `SE ${se.status}`;
+      if (!audioBuf || audioBuf.length < 100) {
+        try {
+          const se = await fetch(`https://api.streamelements.com/kappa/v2/speech?voice=${encodeURIComponent(seVoice)}&text=${encodeURIComponent(text)}`, {
+            headers: { 'User-Agent': 'Mozilla/5.0' },
+            signal: AbortSignal.timeout(3500)
+          });
+          if (se.ok) {
+            audioBuf = Buffer.from(await se.arrayBuffer());
+            usedEngine = `streamelements(${seVoice})`;
+          }
+        } catch (_) {}
+      }
+      if (!audioBuf || audioBuf.length < 100) {
+        try {
+          const edgeV = SE_TO_EDGE_VOICE[seVoice] || 'es-MX-DaliaNeural';
+          audioBuf = await synthesizeEdgeMp3(text, edgeV);
+          usedEngine = `edge-neural(${edgeV})`;
+        } catch (e) {
+          errNote = `Polly/Edge: ${e?.message || 'no disponible'}`;
+        }
       }
     }
   } catch (e) {
     errNote = e?.message || 'Timeout';
   }
 
-  // Guaranteed fallback to Google TTS MP3 so <audio src="/api/tts/speak?..."> ALWAYS returns playable MP3!
+  // Fallback to Google TTS MP3 if primary failed
   if (!audioBuf || audioBuf.length < 100) {
     try {
       const lang = engine === 'google' ? (voice || 'es-PE') : 'es-PE';
       audioBuf = await synthesizeGoogleMp3(text, lang);
-      usedEngine = engine === 'google' ? 'google' : `google-fallback(${errNote || 'no-key'})`;
+      usedEngine = engine === 'google' ? `google(${lang})` : `google-fallback`;
     } catch (_) {
       return res.status(502).send('TTS no disponible');
     }
   }
 
+  const safeErrHeader = String(errNote || '').replace(/[
+]+/g, ' ').replace(/[^ -~]/g, '').slice(0, 140);
   res.setHeader('Content-Type', 'audio/mpeg');
   res.setHeader('Content-Length', String(audioBuf.length));
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Access-Control-Expose-Headers', 'X-TTS-Used, X-TTS-Error');
   res.setHeader('X-TTS-Used', usedEngine);
+  if (safeErrHeader) res.setHeader('X-TTS-Error', safeErrHeader);
   res.send(audioBuf);
 });
 
@@ -237,7 +318,7 @@ app.get('/api/tts/voices', async (req, res) => {
   res.json({
     hasFishKey: Boolean(process.env.FISH_API_KEY),
     hasElevenLabsKey: Boolean(process.env.ELEVENLABS_API_KEY),
-    elevenLabsModelDefault: String(process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5').trim(),
+    elevenLabsModelDefault: String(process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2').trim(),
     clonedCount: autoCloned.length,
     fishVoices: Array.isArray(ttsVoicesConfig.fishVoices) ? ttsVoicesConfig.fishVoices : [],
     elevenLabsVoices: mergedEl
@@ -256,8 +337,8 @@ app.post('/api/tts/elevenlabs', async (req, res) => {
   const text = String(req.body?.text || '').trim().slice(0, 220);
   const voiceId = String(req.body?.voiceId || 'EXAVITQu4vr4xnSDxMaL').replace(/[^a-zA-Z0-9]/g, '');
   const allowedElModels = new Set(['eleven_flash_v2_5', 'eleven_turbo_v2_5', 'eleven_multilingual_v2', 'eleven_v3']);
-  const reqElModel = String(req.body?.model || process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5').trim();
-  const elModel = allowedElModels.has(reqElModel) ? reqElModel : 'eleven_flash_v2_5';
+  const reqElModel = String(req.body?.model || process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2').trim();
+  const elModel = allowedElModels.has(reqElModel) ? reqElModel : 'eleven_multilingual_v2';
   if (!text || !voiceId) return res.status(400).json({ error: 'Texto o voiceId inválido' });
 
   try {
@@ -267,7 +348,7 @@ app.post('/api/tts/elevenlabs', async (req, res) => {
       body: JSON.stringify({
         text,
         model_id: elModel,
-        voice_settings: { stability: 0.5, similarity_boost: 0.8 }
+        voice_settings: { stability: 0.45, similarity_boost: 0.78, use_speaker_boost: true }
       })
     });
     if (!upstream.ok) {
