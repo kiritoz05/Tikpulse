@@ -442,7 +442,7 @@
             <button type="button" data-tts-engine="google" class="tts-engine-btn subtab-btn active p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-cyanNeon">🌐 Google + Efectos</div><div class="text-[10px] text-emerald-300 mt-0.5 font-semibold">GRATIS · 16 acentos</div></button>
             <button type="button" data-tts-engine="streamelements" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🗣️ StreamElements</div><div class="text-[10px] text-amber-300 mt-0.5 font-semibold">GRATIS · Polly 14 voces</div></button>
             <button type="button" data-tts-engine="fish" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🐟 Fish Audio IA</div><div class="text-[10px] text-cyanNeon mt-0.5">Voces tts-voices.js</div></button>
-            <button type="button" data-tts-engine="elevenlabs" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">✨ ElevenLabs IA</div><div class="text-[10px] text-pink-300 mt-0.5">Clonadas + Flash v2.5</div></button>
+            <button type="button" data-tts-engine="elevenlabs" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">✨ ElevenLabs IA</div><div class="text-[10px] text-pink-300 mt-0.5">Clonadas · Voz natural</div></button>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -520,9 +520,9 @@
                   <div>
                     <label class="block text-[11px] text-slate-300 mb-1">Modelo ElevenLabs</label>
                     <select id="elModelSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white">
-                      <option value="eleven_flash_v2_5">⚡ Flash v2.5 (Rápido · 2x créditos)</option>
-                      <option value="eleven_turbo_v2_5">🚀 Turbo v2.5 (Equilibrado · 2x créditos)</option>
-                      <option value="eleven_multilingual_v2">🎭 Multilingual v2 (Máx. expresividad)</option>
+                      <option value="eleven_multilingual_v2">🎭 Multilingual v2 (Mejor voz clonada en español)</option>
+                      <option value="eleven_turbo_v2_5">🚀 Turbo v2.5 (Rápido · 2x créditos)</option>
+                      <option value="eleven_flash_v2_5">⚡ Flash v2.5 (Ultra rápido · 2x créditos)</option>
                     </select>
                   </div>
                 </div>
@@ -591,7 +591,7 @@
             <div class="lg:col-span-5 space-y-3.5">
               <div class="bg-bg/90 rounded-xl p-4 border border-white/10 space-y-3">
                 <div><div class="flex justify-between text-xs mb-1"><span>Volumen</span><span id="lblVol" class="text-cyanNeon font-bold">85%</span></div><input id="rngVol" type="range" min="0" max="100" value="85" class="w-full accent-pinkNeon" /></div>
-                <div><div class="flex justify-between text-xs mb-1"><span>Velocidad</span><span id="lblRate" class="text-cyanNeon font-bold">1.10x</span></div><input id="rngRate" type="range" min="0.5" max="2" step="0.05" value="1.10" class="w-full accent-cyanNeon" /></div>
+                <div><div class="flex justify-between text-xs mb-1"><span>Velocidad (1.00x = voz natural)</span><span id="lblRate" class="text-cyanNeon font-bold">1.00x</span></div><input id="rngRate" type="range" min="0.7" max="1.6" step="0.05" value="1.00" class="w-full accent-cyanNeon" /></div>
                 <div class="pt-1 border-t border-white/10 space-y-2">
                   <input id="ttsTestText" type="text" value="¡Hola! Gracias por las rosas en el LIVE" class="w-full bg-card border border-white/10 rounded-lg px-3 py-2 text-xs text-white" />
                   <button id="btnRunTtsTest" type="button" class="w-full tp-btn-primary py-2.5 rounded-xl text-xs">▶ Probar Voz Ahora</button>
@@ -599,7 +599,7 @@
               </div>
               <div class="bg-bg/90 rounded-xl p-4 border border-white/10 space-y-2">
                 <div class="flex items-center justify-between"><span class="text-xs font-bold text-white">Cola en vivo (máx. 4 sin retraso)</span><span id="ttsQueueBadge" class="text-[11px] text-cyanNeon font-bold">0 en cola</span></div>
-                <audio id="ttsNativePlayer" controls playsinline class="w-full h-9 rounded-lg"></audio>
+                <audio id="ttsNativePlayer" playsinline preload="auto" class="hidden"></audio>
                 <div id="ttsDiagLine" class="text-[11px] text-emerald-300 font-semibold">Listo · Toca "▶ Probar Voz Ahora" para activar el sonido.</div>
                 <div id="ttsQueueBox" class="space-y-1.5 max-h-52 overflow-y-auto text-xs"></div>
               </div>
@@ -1031,13 +1031,13 @@
         elApiKey: '',
         elVoiceId: 'EXAVITQu4vr4xnSDxMaL',
         elCustomVoiceId: '',
-        elModel: 'eleven_flash_v2_5',
+        elModel: 'eleven_multilingual_v2',
         fishApiKey: '',
         fishRefId: '',
         fishVoiceId: '',
         fishModel: 's2.1-pro-free',
         ttsVolume: 0.85,
-        ttsRate: 1.05,
+        ttsRate: 1.0,
         ttsPitch: 1.0,
         ttsCooldownSec: 0,
         ttsMaxChars: 140,
@@ -1200,7 +1200,7 @@
         if (fx === 'demon') return { rate: 0.72, preservesPitch: false };
         if (fx === 'loquendo') return { rate: 0.88, preservesPitch: false };
         if (fx === 'turbo') return { rate: 1.42, preservesPitch: true };
-        return { rate: Math.min(2, Math.max(0.5, state.ttsRate || 1.05)), preservesPitch: true };
+        return { rate: Math.min(2, Math.max(0.5, state.ttsRate || 1.0)), preservesPitch: true, isNormal: true };
       }
 
       let activeBufferSource = null;
@@ -1410,7 +1410,7 @@
           model = state.fishModel || 's2.1-pro-free';
         } else if (eng === 'elevenlabs') {
           voice = (state.elCustomVoiceId.trim() || state.elVoiceId || 'EXAVITQu4vr4xnSDxMaL');
-          model = state.elModel || 'eleven_flash_v2_5';
+          model = state.elModel || 'eleven_multilingual_v2';
         }
         const params = new URLSearchParams({
           engine: eng,
@@ -1422,11 +1422,44 @@
         return '/api/tts/speak?' + params.toString();
       }
 
-      function playDirectStream(text, userKey = '') {
+      async function playDirectStream(text, userKey = '') {
         const player = document.getElementById('ttsNativePlayer') || globalTtsAudio;
         const url = buildSpeakUrl(text);
         const fp = getFunnyPlaybackParams(userKey);
-        return new Promise((resolve) => {
+        const needStretch = !fp.isNormal || Math.abs(fp.rate - 1.0) > 0.01;
+        setTtsDiag(`⏳ Generando voz (${state.ttsEngine})...`);
+
+        let blob = null;
+        let usedEngine = state.ttsEngine;
+        let errReason = '';
+        try {
+          const res = await fetch(url, { cache: 'no-store' });
+          usedEngine = res.headers.get('X-TTS-Used') || state.ttsEngine;
+          errReason = res.headers.get('X-TTS-Error') || '';
+          if (!res.ok) {
+            setTtsDiag(`❌ Error del servidor TTS (${res.status})`);
+            return false;
+          }
+          blob = await res.blob();
+        } catch (err) {
+          setTtsDiag('❌ No se pudo conectar con el servidor de voz');
+          return false;
+        }
+
+        if (!blob || blob.size < 100) {
+          setTtsDiag('⚠️ Audio vacío recibido del servidor');
+          return false;
+        }
+
+        const isFallback = usedEngine.includes('fallback');
+        if (isFallback) {
+          setTtsDiag(`⚠️ ${errReason || 'Motor principal falló'} → sonando respaldo Google`);
+        } else {
+          setTtsDiag(`🔊 Reproduciendo: ${usedEngine}${needStretch ? ` (${fp.rate.toFixed(2)}x)` : ''}`);
+        }
+
+        const objUrl = URL.createObjectURL(blob);
+        const playedHtml = await new Promise((resolve) => {
           let settled = false;
           const finish = (ok) => {
             if (settled) return;
@@ -1434,35 +1467,41 @@
             clearTimeout(guard);
             player.onended = null;
             player.onerror = null;
+            try { URL.revokeObjectURL(objUrl); } catch (_) {}
             resolve(ok);
           };
           state.currentTtsAudio = player;
           try { player.pause(); } catch (_) {}
-          player.src = url;
+          player.src = objUrl;
           player.volume = Math.max(0.05, Math.min(1, state.ttsVolume || 0.85));
-          try {
-            player.preservesPitch = fp.preservesPitch;
-            player.mozPreservesPitch = fp.preservesPitch;
-            player.webkitPreservesPitch = fp.preservesPitch;
-          } catch (_) {}
-          player.playbackRate = fp.rate;
-          const guard = setTimeout(() => { try { player.pause(); } catch (_) {} finish(true); }, 18000);
-          player.onended = () => { setTtsDiag('✅ Audio leído'); finish(true); };
-          player.onerror = () => { setTtsDiag('⚠️ Error cargando audio del servidor'); finish(false); };
+          player.playbackRate = needStretch ? fp.rate : 1.0;
+          if (needStretch) {
+            try {
+              player.preservesPitch = fp.preservesPitch;
+              player.mozPreservesPitch = fp.preservesPitch;
+              player.webkitPreservesPitch = fp.preservesPitch;
+            } catch (_) {}
+          }
+          const guard = setTimeout(() => { try { player.pause(); } catch (_) {} finish(true); }, 22000);
+          player.onended = () => {
+            if (!isFallback) setTtsDiag(`✅ Listo (${usedEngine})`);
+            finish(true);
+          };
+          player.onerror = () => finish(false);
           const p = player.play();
-          if (p && typeof p.then === 'function') {
-            p.then(() => {
-              setTtsDiag(`🔊 Reproduciendo (${state.ttsEngine})...`);
-            }).catch((err) => {
+          if (p && typeof p.catch === 'function') {
+            p.catch((err) => {
               if (err && err.name === 'NotAllowedError') {
-                setTtsDiag('🔇 Toca ▶ en el reproductor de arriba para activar el sonido');
-              } else {
-                setTtsDiag('⚠️ ' + (err?.message || 'Error al reproducir'));
+                setTtsDiag('🔇 Navegador bloqueó el audio: toca "🔊 Activar Audio" arriba');
               }
               finish(false);
             });
           }
         });
+
+        if (playedHtml) return true;
+        // Clean Web Audio API fallback (zero distortion, no robotic speechSynthesis!)
+        return await playAudioBlob(blob, userKey);
       }
 
       async function pumpTts() {
@@ -1471,22 +1510,8 @@
         state.ttsSpeaking = true;
         renderTtsQueue();
         const done = () => { state.ttsQueue.shift(); state.ttsSpeaking = false; pumpTts(); };
-        if (await playDirectStream(item.text, item.userKey)) return done();
-        // Browser speechSynthesis fallback only if server stream failed completely
-        if ('speechSynthesis' in window) {
-          const u = new SpeechSynthesisUtterance(item.text);
-          u.lang = 'es-ES';
-          u.volume = state.ttsVolume;
-          u.rate = state.ttsRate;
-          let finished = false;
-          const fin = () => { if (!finished) { finished = true; clearTimeout(t); done(); } };
-          const t = setTimeout(fin, 12000);
-          u.onend = fin;
-          u.onerror = fin;
-          window.speechSynthesis.speak(u);
-        } else {
-          setTimeout(done, 400);
-        }
+        await playDirectStream(item.text, item.userKey);
+        done();
       }
 
       function enqueueTts(raw, userKey = null, priority = false) {
@@ -2637,11 +2662,15 @@
       });
       document.getElementById('btnTestElVoice')?.addEventListener('click', () => {
         state.ttsEngine = 'elevenlabs';
+        try { localStorage.setItem('tikpulse_tts_engine', 'elevenlabs'); } catch (_) {}
         document.querySelectorAll('[data-tts-engine]').forEach((x) => x.classList.toggle('active', x.getAttribute('data-tts-engine') === 'elevenlabs'));
         document.getElementById('boxStreamElements')?.classList.add('hidden');
         document.getElementById('boxGoogleTts')?.classList.add('hidden');
         document.getElementById('boxFishAudio')?.classList.add('hidden');
         document.getElementById('boxElevenLabs')?.classList.remove('hidden');
+        if (state.ttsFunnyEffect && state.ttsFunnyEffect !== 'normal') {
+          toast('Nota: Tienes un efecto gracioso activo; ponlo en "Normal" para oír tu clon limpio.', 'pink');
+        }
         unlockMobileAudio();
         enqueueTts('¡Hola! Esta es tu voz clonada de ElevenLabs lista para tu directo de TikTok.', 'Prueba ElevenLabs', true);
       });
@@ -2775,6 +2804,15 @@
           }
           if (!mobileAudioUnlocked) {
             mobileAudioUnlocked = true;
+            const player = document.getElementById('ttsNativePlayer') || globalTtsAudio;
+            try {
+              player.src = SILENT_WAV;
+              player.volume = 0.01;
+              const up = player.play();
+              if (up && typeof up.then === 'function') {
+                up.then(() => { player.pause(); player.currentTime = 0; player.volume = state.ttsVolume || 0.85; }).catch(() => {});
+              }
+            } catch (_) {}
             if (audioCtx) {
               try {
                 const buf = audioCtx.createBuffer(1, 1, 22050);
@@ -2784,11 +2822,6 @@
                 src.start(0);
               } catch (_) {}
             }
-          }
-          if ('speechSynthesis' in window) {
-            const silent = new SpeechSynthesisUtterance('');
-            silent.volume = 0;
-            window.speechSynthesis.speak(silent);
           }
           const b = document.getElementById('btnUnlockTtsAudio');
           if (b) b.textContent = '✅ Audio Activo';
