@@ -441,7 +441,7 @@
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button type="button" data-tts-engine="google" class="tts-engine-btn subtab-btn active p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-cyanNeon">🌐 Google + Efectos</div><div class="text-[10px] text-emerald-300 mt-0.5 font-semibold">GRATIS · 16 acentos</div></button>
             <button type="button" data-tts-engine="streamelements" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🗣️ StreamElements</div><div class="text-[10px] text-amber-300 mt-0.5 font-semibold">GRATIS · Polly 14 voces</div></button>
-            <button type="button" data-tts-engine="fish" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🐟 Fish Audio IA</div><div class="text-[10px] text-cyanNeon mt-0.5">Voces tts-voices.js</div></button>
+            <button type="button" data-tts-engine="fish" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🐟 Fish Audio IA</div><div class="text-[10px] text-cyanNeon mt-0.5">Clonadas · Voz natural</div></button>
             <button type="button" data-tts-engine="elevenlabs" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">✨ ElevenLabs IA</div><div class="text-[10px] text-pink-300 mt-0.5">Clonadas · Voz natural</div></button>
           </div>
 
@@ -481,25 +481,34 @@
                 </select>
               </div>
 
-              <!-- FISH AUDIO (SIN PEDIR API KEY EN LA WEB · USA RAILWAY + tts-voices.js) -->
+              <!-- FISH AUDIO (CARGA AUTOMÁTICA DE VOCES CLONADAS + COMUNIDAD ES + tts-voices.js) -->
               <div id="boxFishAudio" class="hidden bg-cyanNeon/10 border border-cyanNeon/35 rounded-xl p-3.5 space-y-2.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-cyanNeon">🐟 Fish Audio IA · Lista desde tts-voices.js</span>
-                  <span id="fishKeyBadge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold">Verificando Railway...</span>
+                  <span class="text-xs font-bold text-cyanNeon">🐟 Fish Audio IA · Voces clonadas automáticas</span>
+                  <div class="flex items-center gap-1.5">
+                    <span id="fishKeyBadge" class="text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold">Verificando servidor...</span>
+                    <button id="btnRefreshFishVoices" type="button" class="text-[10px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-200 font-bold" title="Recargar voces desde tu cuenta de Fish Audio">🔄 Voces</button>
+                  </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <label class="block text-[11px] text-slate-300 mb-1">Elegir voz (edita tts-voices.js en GitHub)</label>
+                    <label class="block text-[11px] text-slate-300 mb-1">Elegir voz (tus clones salen primero)</label>
                     <select id="fishVoiceSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white"><option value="">🐟 Voz por defecto Fish Audio</option></select>
                   </div>
                   <div>
                     <label class="block text-[11px] text-slate-300 mb-1">Modelo Fish Audio</label>
-                    <select id="fishModelSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white"><option value="s2.1-pro-free">s2.1-pro-free (Gratis)</option><option value="s2.1-pro">s2.1-pro (Pro)</option><option value="s2-pro">s2-pro (Clonación)</option></select>
+                    <select id="fishModelSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white">
+                      <option value="s1">⚡ s1 (Recomendado · Clonación IA)</option>
+                      <option value="s2-pro">🎭 s2-pro (Clonación avanzada)</option>
+                      <option value="speech-1.6">🗣️ speech-1.6 (Clásico estable)</option>
+                      <option value="s2.1-pro-free">s2.1-pro-free</option>
+                      <option value="s2.1-pro">s2.1-pro</option>
+                    </select>
                   </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-                  <div class="sm:col-span-8"><label class="block text-[11px] text-slate-300 mb-1">Reference ID extra (opcional)</label><input id="fishRefId" type="text" placeholder="Déjalo vacío para usar la voz elegida arriba" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs font-mono text-cyanNeon" /></div>
-                  <div class="sm:col-span-4"><button id="btnTestFishVoice" type="button" class="w-full px-3 py-2 rounded-lg bg-cyanNeon/20 border border-cyanNeon/40 text-xs font-extrabold text-cyanNeon">▶ Probar Fish</button></div>
+                  <div class="sm:col-span-8"><label class="block text-[11px] text-slate-300 mb-1">Reference ID manual extra (déjalo vacío para usar el selector)</label><input id="fishRefId" type="text" placeholder="Opcional · sobrescribe el selector de arriba" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs font-mono text-cyanNeon" /></div>
+                  <div class="sm:col-span-4"><button id="btnTestFishVoice" type="button" class="w-full px-3 py-2 rounded-lg bg-cyanNeon/20 hover:bg-cyanNeon/30 border border-cyanNeon/40 text-xs font-extrabold text-cyanNeon">▶ Probar Fish</button></div>
                 </div>
               </div>
 
@@ -1035,7 +1044,7 @@
         fishApiKey: '',
         fishRefId: '',
         fishVoiceId: '',
-        fishModel: 's2.1-pro-free',
+        fishModel: 's1',
         ttsVolume: 0.85,
         ttsRate: 1.0,
         ttsPitch: 1.0,
@@ -1407,7 +1416,7 @@
         if (eng === 'streamelements') voice = state.seVoice || 'Mia';
         else if (eng === 'fish') {
           voice = (state.fishRefId.trim() || state.fishVoiceId || '');
-          model = state.fishModel || 's2.1-pro-free';
+          model = state.fishModel || 's1';
         } else if (eng === 'elevenlabs') {
           voice = (state.elCustomVoiceId.trim() || state.elVoiceId || 'EXAVITQu4vr4xnSDxMaL');
           model = state.elModel || 'eleven_multilingual_v2';
@@ -2642,11 +2651,15 @@
       });
       document.getElementById('btnTestFishVoice').addEventListener('click', () => {
         state.ttsEngine = 'fish';
+        try { localStorage.setItem('tikpulse_tts_engine', 'fish'); } catch (_) {}
         document.querySelectorAll('[data-tts-engine]').forEach((x) => x.classList.toggle('active', x.getAttribute('data-tts-engine') === 'fish'));
         document.getElementById('boxStreamElements')?.classList.add('hidden');
         document.getElementById('boxGoogleTts')?.classList.add('hidden');
         document.getElementById('boxElevenLabs').classList.add('hidden');
         document.getElementById('boxFishAudio').classList.remove('hidden');
+        if (state.ttsFunnyEffect && state.ttsFunnyEffect !== 'normal') {
+          toast('Nota: Tienes un efecto gracioso activo; ponlo en "Normal" para oír tu clon limpio.', 'pink');
+        }
         unlockMobileAudio(); enqueueTts('¡Hola! Esta es tu voz clonada con Fish Audio en TikPulse LIVE.', 'Prueba Fish', true);
       });
       try {
@@ -2964,7 +2977,10 @@
           const d = await res.json();
           const fBadge = document.getElementById('fishKeyBadge');
           if (fBadge) {
-            fBadge.textContent = d.hasFishKey ? '✅ API activa' : '⚠️ Agrega FISH_API_KEY';
+            const fcCount = Number(d.fishClonedCount || 0);
+            fBadge.textContent = d.hasFishKey
+              ? (fcCount > 0 ? `✅ API activa · ${fcCount} ${fcCount === 1 ? 'voz clonada' : 'voces clonadas'}` : '✅ API activa')
+              : '⚠️ Agrega FISH_API_KEY';
             fBadge.className = d.hasFishKey
               ? 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold'
               : 'text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 font-bold';
@@ -2989,7 +3005,7 @@
               fSel.appendChild(opt);
             });
             const savedFv = localStorage.getItem('tikpulse_fish_voice_id');
-            if (savedFv !== null && d.fishVoices.some((v) => (v.id || '') === savedFv)) {
+            if (savedFv && d.fishVoices.some((v) => (v.id || '') === savedFv)) {
               state.fishVoiceId = savedFv;
               fSel.value = savedFv;
             } else {
@@ -3015,10 +3031,11 @@
               eSel.value = state.elVoiceId;
             }
           }
-          if (forceRefresh) toast('Voces de ElevenLabs actualizadas');
+          if (forceRefresh) toast('Voces clonadas actualizadas (Fish Audio y ElevenLabs)');
         } catch (_) {}
       }
       document.getElementById('btnRefreshElVoices')?.addEventListener('click', () => loadServerTtsVoices(true));
+      document.getElementById('btnRefreshFishVoices')?.addEventListener('click', () => loadServerTtsVoices(true));
       document.getElementById('fishVoiceSelect')?.addEventListener('change', (e) => {
         state.fishVoiceId = e.target.value;
         try { localStorage.setItem('tikpulse_fish_voice_id', state.fishVoiceId); } catch (_) {}
