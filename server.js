@@ -259,8 +259,7 @@ app.get('/api/tts/speak', async (req, res) => {
     }
   }
 
-  const safeErrHeader = String(errNote || '').replace(/[
-]+/g, ' ').replace(/[^ -~]/g, '').slice(0, 140);
+  const safeErrHeader = String(errNote || '').replace(/[\r\n]+/g, ' ').replace(/[^\x20-\x7E]/g, '').slice(0, 140);
   res.setHeader('Content-Type', 'audio/mpeg');
   res.setHeader('Content-Length', String(audioBuf.length));
   res.setHeader('Cache-Control', 'no-store');
