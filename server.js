@@ -118,18 +118,29 @@ app.get('/api/tts/speak', async (req, res) => {
       else errNote = `Fish ${up.status}`;
     } else if (engine === 'elevenlabs' && process.env.ELEVENLABS_API_KEY) {
       const vid = (voice || 'EXAVITQu4vr4xnSDxMaL').replace(/[^a-zA-Z0-9]/g, '');
-      const up = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${vid}`, {
+      const allowedElModels = new Set(['eleven_flash_v2_5', 'eleven_turbo_v2_5', 'eleven_multilingual_v2', 'eleven_v3']);
+      const envElModel = String(process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5').trim();
+      const elModel = allowedElModels.has(model) ? model : (allowedElModels.has(envElModel) ? envElModel : 'eleven_flash_v2_5');
+      const up = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${vid}?output_format=mp3_44100_128`, {
         method: 'POST',
         headers: {
           'xi-api-key': process.env.ELEVENLABS_API_KEY.trim(),
           'Content-Type': 'application/json',
           Accept: 'audio/mpeg'
         },
-        body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' }),
-        signal: AbortSignal.timeout(7000)
+        body: JSON.stringify({
+          text,
+          model_id: elModel,
+          voice_settings: { stability: 0.5, similarity_boost: 0.8 }
+        }),
+        signal: AbortSignal.timeout(9000)
       });
       if (up.ok) audioBuf = Buffer.from(await up.arrayBuffer());
-      else errNote = `ElevenLabs ${up.status}`;
+      else {
+        const errBody = await up.text().catch(() => '');
+        errNote = `ElevenLabs ${up.status}`;
+        console.warn(`[TikPulse TTS] ${errNote}:`, errBody.slice(0, 180));
+      }
     } else if (engine === 'streamelements') {
       const seVoice = (voice || 'Mia').replace(/[^a-zA-Z]/g, '') || 'Mia';
       try {
@@ -178,12 +189,58 @@ app.get('/api/tts/speak', async (req, res) => {
   res.send(audioBuf);
 });
 
-app.get('/api/tts/voices', (_req, res) => {
+let elVoicesCache = { ts: 0, voices: [] };
+
+async function fetchElevenLabsClonedVoices(forceRefresh = false) {
+  const apiKey = String(process.env.ELEVENLABS_API_KEY || '').trim();
+  if (!apiKey) return [];
+  if (!forceRefresh && (Date.now() - elVoicesCache.ts) < 60000 && elVoicesCache.voices.length) {
+    return elVoicesCache.voices;
+  }
+  try {
+    const up = await fetch('https://api.elevenlabs.io/v1/voices', {
+      headers: { 'xi-api-key': apiKey },
+      signal: AbortSignal.timeout(6000)
+    });
+    if (!up.ok) {
+      console.warn(`[TikPulse TTS] No se pudieron listar voces de ElevenLabs (${up.status})`);
+      return elVoicesCache.voices;
+    }
+    const data = await up.json().catch(() => null);
+    const list = Array.isArray(data?.voices) ? data.voices : [];
+    const custom = list
+      .filter((v) => v && v.voice_id && String(v.category || '').toLowerCase() !== 'premade')
+      .map((v) => {
+        const cat = String(v.category || '').toLowerCase();
+        const tag = cat === 'professional' ? 'PVC' : (cat === 'cloned' ? 'Clonada' : 'Personal');
+        return {
+          name: `🎙️ ${v.name} (${tag})`,
+          id: v.voice_id,
+          isCloned: true
+        };
+      });
+    elVoicesCache = { ts: Date.now(), voices: custom };
+    return custom;
+  } catch (e) {
+    console.warn('[TikPulse TTS] Error consultando voces de ElevenLabs:', e?.message || e);
+    return elVoicesCache.voices;
+  }
+}
+
+app.get('/api/tts/voices', async (req, res) => {
+  const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+  const staticEl = Array.isArray(ttsVoicesConfig.elevenLabsVoices) ? ttsVoicesConfig.elevenLabsVoices : [];
+  const autoCloned = await fetchElevenLabsClonedVoices(forceRefresh);
+  const seen = new Set(autoCloned.map((v) => v.id));
+  const mergedEl = [...autoCloned, ...staticEl.filter((v) => !seen.has(v.id))];
+
   res.json({
     hasFishKey: Boolean(process.env.FISH_API_KEY),
     hasElevenLabsKey: Boolean(process.env.ELEVENLABS_API_KEY),
+    elevenLabsModelDefault: String(process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5').trim(),
+    clonedCount: autoCloned.length,
     fishVoices: Array.isArray(ttsVoicesConfig.fishVoices) ? ttsVoicesConfig.fishVoices : [],
-    elevenLabsVoices: Array.isArray(ttsVoicesConfig.elevenLabsVoices) ? ttsVoicesConfig.elevenLabsVoices : []
+    elevenLabsVoices: mergedEl
   });
 });
 
@@ -198,13 +255,20 @@ app.post('/api/tts/elevenlabs', async (req, res) => {
 
   const text = String(req.body?.text || '').trim().slice(0, 220);
   const voiceId = String(req.body?.voiceId || 'EXAVITQu4vr4xnSDxMaL').replace(/[^a-zA-Z0-9]/g, '');
+  const allowedElModels = new Set(['eleven_flash_v2_5', 'eleven_turbo_v2_5', 'eleven_multilingual_v2', 'eleven_v3']);
+  const reqElModel = String(req.body?.model || process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5').trim();
+  const elModel = allowedElModels.has(reqElModel) ? reqElModel : 'eleven_flash_v2_5';
   if (!text || !voiceId) return res.status(400).json({ error: 'Texto o voiceId inválido' });
 
   try {
-    const upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
+    const upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
       method: 'POST',
-      headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-      body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' })
+      headers: { 'xi-api-key': apiKey.trim(), 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
+      body: JSON.stringify({
+        text,
+        model_id: elModel,
+        voice_settings: { stability: 0.5, similarity_boost: 0.8 }
+      })
     });
     if (!upstream.ok) {
       const errTxt = await upstream.text().catch(() => '');
