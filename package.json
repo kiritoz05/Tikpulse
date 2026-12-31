@@ -1,10 +1,12 @@
 {
-  "name": "tikpulse-live",
-  "version": "1.0.0",
+  "name": "tikshank-live",
+  "version": "2.0.0",
   "description": "Panel interactivo de TikTok LIVE con Alertas, TTS, ElevenLabs y Batallas PK (1v1, 2v2, Grupal)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "configurar": "node configure.js",
+    "test": "node smoke.js"
   },
   "engines": {
     "node": ">=18.0.0"

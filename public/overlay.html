@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikPulse LIVE — Overlay Transparente</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <title>TikShank LIVE — Overlay Transparente</title>
+<link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
+  <link rel="stylesheet" href="/vendor/base.css">
   <script src="/socket.io/socket.io.js"></script>
   <style>
     html, body { background: transparent !important; margin: 0; padding: 0; overflow: hidden; font-family: Inter, system-ui, sans-serif; }
@@ -21,7 +22,7 @@
     const params = new URLSearchParams(window.location.search);
     const token = params.get('token') || '';
     const socket = io();
-    if (token) socket.emit('room:join', { token });
+    if (token) socket.on('connect',()=>socket.emit('room:join',{token}));
 
     const alertCenter = document.getElementById('alertCenter');
     const chatBottom = document.getElementById('chatBottom');

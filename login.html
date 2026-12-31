@@ -1,0 +1,16 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acceso · TikShank</title>
+<link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
+<style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#15334b,#090d16 72%);display:grid;place-items:center;color:white;font:16px system-ui;min-height:100dvh}form{width:min(90%,390px);background:#101b2d;padding:32px;border:1px solid #30405a;border-radius:22px}b{color:#56efde}input,button{display:block;width:100%;font:inherit;color:white;padding:14px;margin:12px 0;border:1px solid #394b64;border-radius:12px;background:#090d16}button{background:#56efde;color:#071a20;font-weight:700;cursor:pointer}output{color:#ff99ad}</style><link rel="stylesheet" href="/entrada.css">
+<form><img src="/logo.webp" width="126" height="126" alt="TikShank"><b>LIVE STUDIO</b><h1>Acceso al panel</h1><label>Clave privada<input type="password" required autocomplete="current-password" maxlength="256"></label><button>Entrar</button><output role="alert"></output></form>
+<script>
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const [field,button,out]=e.target.elements;
+ button.disabled=true;
+ try{
+ const r=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:field.value})});
+ if(r.ok) location.replace('/');
+ else out.textContent=r.status===429?'Espera un minuto antes de reintentar.':'Acceso rechazado.';
+ }catch{out.textContent='Servidor no disponible.'}finally{button.disabled=false}
+};
+</script></html>

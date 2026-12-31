@@ -3,32 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikPulse — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 2.0 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+<link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <link rel="stylesheet" href="/vendor/base.css">
+  <script src="/vendor/lucide.min.js"></script>
+  <script src="/vendor/confetti.browser.js"></script>
   <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['DM Sans', 'system-ui', 'sans-serif'],
-            display: ['Syne', 'sans-serif']
-          },
-          colors: {
-            bg: '#0a0a0f',
-            panel: '#0d0d18',
-            card: '#131322',
-            cyanNeon: '#00F2EA',
-            pinkNeon: '#FE2C55'
-          }
-        }
+    function panelFetch(url, options = {}) {
+      const dest = new URL(url, location.href);
+      const headers = new Headers(options.headers);
+      if (dest.origin === location.origin && dest.pathname.startsWith('/api/')) {
+
+        return window.fetch(dest,{...options,headers,redirect:'error'}).then(r=>{if(r.status===401)location.replace('/');return r});
       }
-    };
+      return window.fetch(dest,options);
+    }
   </script>
   <style>
     body {
@@ -99,7 +91,7 @@
     ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.02); }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
   </style>
-</head>
+<link rel="stylesheet" href="/panel.css"></head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
   <!-- Toast Container -->
@@ -202,19 +194,17 @@
     </div>
   </div>
 
-  <!-- Sidebar (TikPulse · 8 secciones) -->
+  <!-- Sidebar (TikShank · 8 secciones) -->
   <aside id="appSidebar" class="fixed lg:sticky top-0 left-0 z-50 lg:z-20 w-[225px] shrink-0 bg-panel border-r border-white/10 h-screen flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
     <div class="p-4 border-b border-white/10 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-pinkNeon to-cyanNeon flex items-center justify-center shadow-lg">
-          <i data-lucide="zap" class="w-4 h-4 text-bg stroke-[2.6]"></i>
-        </div>
+        <img src="/logo.webp" width="56" height="56" alt="" style="border-radius:14px">
         <div>
-          <div class="font-display font-extrabold text-base leading-none tracking-tight">Tik<span class="text-cyanNeon">Pulse</span></div>
-          <div class="text-[10px] text-pink-300 font-semibold mt-0.5">LIVE · SEGURO</div>
+          <div class="font-display font-extrabold text-base leading-none tracking-tight">Tik<span class="text-cyanNeon">Shank</span></div>
+          <div class="text-[10px] text-pink-300 font-semibold mt-0.5">LIVE STUDIO</div>
         </div>
       </div>
-      <button id="btnCloseDrawer" type="button" class="lg:hidden p-1 rounded-lg bg-white/5 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+      <button aria-label="Cerrar menú" id="btnCloseDrawer" type="button" class="lg:hidden p-1 rounded-lg bg-white/5 text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
 
     <div class="mx-3 mt-3 p-3 rounded-xl bg-white/[0.04] border border-white/10">
@@ -228,7 +218,8 @@
       </div>
     </div>
 
-    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+    <input id="filterNav" type="search" placeholder="Buscar sección…" aria-label="Buscar sección">
+    <nav aria-label="Secciones" class="flex-1 p-3 space-y-1 overflow-y-auto">
       <button type="button" data-tab="dashboard" class="nav-item active w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span>⚡</span> Dashboard</button>
       <button type="button" data-tab="acciones" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition">
         <span class="flex items-center gap-2.5"><span>🎁</span> Regalos y Alertas</span>
@@ -252,6 +243,7 @@
       </button>
       <button type="button" data-tab="overlay" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span>🎬</span> Overlays</button>
       <button type="button" data-tab="barras" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span class="flex items-center gap-2.5"><span>🏅</span> Barras de Nivel</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-cyanNeon/20 text-cyanNeon font-bold">PNG</span></button>
+      <p id="emptyNav" hidden>Sin resultados</p>
     </nav>
 
     <div class="p-3 m-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between">
@@ -268,18 +260,18 @@
     <header class="sticky top-0 z-30 bg-bg/95 backdrop-blur-md border-b border-white/10 px-4 py-3">
       <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-          <button id="btnOpenDrawer" type="button" class="lg:hidden p-2 rounded-xl bg-card border border-white/10 text-white hover:bg-white/10" aria-label="Abrir menú"><i data-lucide="menu" class="w-5 h-5"></i></button>
+          <button aria-label="Abrir menú" id="btnOpenDrawer" type="button" class="lg:hidden p-2 rounded-xl bg-card border border-white/10 text-white hover:bg-white/10" aria-label="Abrir menú"><i data-lucide="menu" class="w-5 h-5"></i></button>
           <h1 id="topPageTitle" class="font-display font-extrabold text-base sm:text-lg text-white truncate">⚡ Dashboard</h1>
         </div>
         <div class="flex items-center gap-2 sm:gap-2.5">
-          <button id="btnWakeLock" type="button" class="px-2.5 py-1.5 rounded-xl bg-card border border-white/10 text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1.5" title="Evitar que la pantalla se apague">
+          <button aria-label="Pantalla activa" id="btnWakeLock" type="button" class="px-2.5 py-1.5 rounded-xl bg-card border border-white/10 text-[11px] font-semibold text-slate-300 hover:text-white flex items-center gap-1.5" title="Evitar que la pantalla se apague">
             <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-300"></i>
             <span class="hidden sm:inline" id="wakeLockLabel">Pantalla activa: OFF</span>
           </button>
-          <button id="btnQuickSimGift" type="button" class="px-3 py-1.5 rounded-xl bg-pinkNeon/15 border border-pinkNeon/40 text-pink-200 hover:bg-pinkNeon/25 text-xs font-bold flex items-center gap-1.5">
+          <button aria-label="Probar regalo" id="btnQuickSimGift" type="button" class="px-3 py-1.5 rounded-xl bg-pinkNeon/15 border border-pinkNeon/40 text-pink-200 hover:bg-pinkNeon/25 text-xs font-bold flex items-center gap-1.5">
             <i data-lucide="gift" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Probar regalo</span>
           </button>
-          <span id="topLivePill" class="px-2.5 py-1 rounded-full bg-pinkNeon/20 border border-pinkNeon/50 text-[11px] font-extrabold text-pink-200 flex items-center gap-1.5">
+          <span id="topLivePill" class="opacity-40 px-2.5 py-1 rounded-full bg-pinkNeon/20 border border-pinkNeon/50 text-[11px] font-extrabold text-pink-200 flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full bg-pinkNeon animate-pulse"></span> EN VIVO
           </span>
         </div>
@@ -290,6 +282,7 @@
 
       <!-- TAB 1: ⚡ DASHBOARD -->
       <section id="tab-dashboard" class="tab-panel space-y-4">
+        <div class="shankHero"><span>LIVE STUDIO</span><strong>Tik<i>Shank</i></strong></div>
         <div class="tp-card rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div class="flex-1 flex items-center gap-2 bg-bg border border-white/10 rounded-xl px-3.5 py-2.5">
             <span class="text-pinkNeon font-bold text-sm">@</span>
@@ -588,7 +581,7 @@
                   <div class="flex flex-wrap items-center gap-2">
                     <button id="btnRecVoiceStart" type="button" class="px-3 py-1.5 rounded-lg bg-pinkNeon/20 border border-pinkNeon/40 text-xs font-bold text-pink-200">🎙️ Grabar 30–60s</button>
                     <button id="btnRecVoiceStop" type="button" disabled class="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold text-slate-300 disabled:opacity-40">⏹️ Detener</button>
-                    <a id="btnRecVoiceDownload" download="mi-voz-tikpulse.webm" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200">⬇️ Descargar</a>
+                    <a id="btnRecVoiceDownload" download="mi-voz-tikshank.webm" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200">⬇️ Descargar</a>
                     <a href="https://fish.audio/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg bg-cyanNeon/20 text-[11px] font-bold text-cyanNeon">Fish Audio ↗</a>
                   </div>
                   <div id="recVoiceStatus" class="text-[11px] text-slate-400">Graba 30–60 s sin ruido de fondo y súbelo a Fish Audio.</div>
@@ -619,13 +612,25 @@
 
       <!-- TAB 4: ⚔️ BATALLA PK REAL EN TIEMPO REAL -->
       <section id="tab-batalla" class="tab-panel hidden space-y-4">
+        <div class="tp-card p-4 space-y-3">
+          <h2 class="font-bold">Comparar salas por regalos</h2>
+          <p class="text-xs text-slate-400">La batalla oficial se detecta al conectar el LIVE. Esta comparación suma las monedas de cada sala, sin multiplicadores oficiales. Tu cuenta va primero.</p>
+          <form id="multiForm" class="multi">
+            <select id="format" aria-label="Modalidad"><option value="1v1">1 vs 1</option><option value="2v2">2 vs 2</option><option value="1v2">1 vs 2</option><option value="2v1">2 vs 1</option><option value="1v3">1 vs 3</option><option value="3v1">3 vs 1</option><option value="ffa3">Individual · 3</option><option value="ffa4">Individual · 4</option></select>
+            <div id="roster"></div>
+            <button class="tp-btn-primary">Comparar</button>
+            <button type="button" id="resetPK">Revancha · reiniciar</button>
+            <button type="button" id="stopPK">Volver al LIVE</button>
+          </form>
+          <p role="status" id="multiStatus" class="text-xs text-cyanNeon"></p>
+        </div>
         <div class="tp-card rounded-2xl p-4 sm:p-5 space-y-4 border border-cyanNeon/20">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
               <h2 class="font-display text-base sm:text-lg font-extrabold text-white">⚔️ Batalla TikTok en Tiempo Real</h2>
               <span id="pkStatusBadge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-700 text-slate-300">⏳ ESPERANDO BATALLA</span>
             </div>
-            <span id="pkEulerInfo" class="text-[11px] text-slate-400">Datos 100% reales del LIVE</span>
+            <span id="pkEulerInfo" class="text-[11px] text-slate-400">Esperando datos del LIVE</span>
           </div>
           <div id="pkBoardRender" class="bg-bg/90 rounded-2xl p-4 sm:p-5 border border-white/10 space-y-4">
             <div class="text-center py-6 space-y-1.5">
@@ -838,7 +843,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <div class="lg:col-span-7 tp-card rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between">
-              <h2 class="font-display text-base font-bold text-white">🎬 Overlays TikPulse (OBS / TikTok Studio)</h2>
+              <h2 class="font-display text-base font-bold text-white">🎬 Overlays TikShank (OBS / TikTok Studio)</h2>
               <button id="btnRegenToken" type="button" class="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-cyanNeon font-bold">Regenerar token</button>
             </div>
             <div class="space-y-3">
@@ -853,7 +858,7 @@
             </div>
             <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200 space-y-1">
               <div class="font-bold text-emerald-300">🛡️ Seguridad y sincronización en vivo:</div>
-              <div>• Al conectar tu LIVE en Render, <strong>TikPulse</strong> descarga automáticamente todos los regalos oficiales de TikTok con su imagen real (<code class="text-cyanNeon">fetchAvailableGifts</code>) y los puntajes PK en tiempo real.</div>
+              <div>• Al conectar tu LIVE en Render, <strong>TikShank</strong> descarga automáticamente todos los regalos oficiales de TikTok con su imagen real (<code class="text-cyanNeon">fetchAvailableGifts</code>) y los puntajes PK en tiempo real.</div>
               <div>• Escape Anti-XSS, límite de 5 MB en MP3, CORS restringido y proxy seguro de ElevenLabs.</div>
             </div>
           </div>
@@ -866,7 +871,7 @@
             <div id="overlayLikesPreview" class="w-full max-w-[290px] rounded-2xl p-4 overlay-preview-box space-y-2.5">
               <div class="text-center pb-2 border-b border-white/10">
                 <div class="font-display text-sm font-extrabold bg-gradient-to-r from-pinkNeon to-cyanNeon bg-clip-text text-transparent">TOP 6 TAP TAP ❤️</div>
-                <div class="text-[10px] text-slate-400">TikPulse LIVE</div>
+                <div class="text-[10px] text-slate-400">TikShank LIVE</div>
               </div>
               <div id="overlayTop6List" class="space-y-2"></div>
             </div>
@@ -1060,7 +1065,7 @@
         ttsReadShare: false,
         ttsReadJoin: false,
         ttsCommandPrefix: '',
-        ttsLastUserTs: {},
+        ttsLastUserTs: Object.create(null),
         browserVoiceUri: '',
         stripEmojis: true,
         blockedWords: '',
@@ -1092,15 +1097,21 @@
         activeViewers: [],
         memberJoins: [],
         ovChroma: false,
-        token: (localStorage.getItem('tikpulse_room_token') || (() => { const t = 'tp_' + Math.random().toString(36).slice(2, 11); localStorage.setItem('tikpulse_room_token', t); return t; })())
+        token: (localStorage.getItem('tikpulse_room_token') || (() => { const t = 'tp_' + Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join(''); localStorage.setItem('tikpulse_room_token', t); return t; })())
       };
 
       const sampleUsers = ['@sofia_live', '@carlos_pe', '@luna_gamer', '@camila_tk', '@alex_stream', '@mateo_x'];
 
       // Helper to render gift icon (official TikTok CDN WebP with automatic emoji fallback)
+      document.addEventListener('error',e=>{
+        if(e.target.matches?.('img[data-gift-image]')){
+          e.target.style.display='none';
+          if(e.target.nextElementSibling)e.target.nextElementSibling.style.display='flex';
+        }
+      },true);
       function giftIconHtml(giftObj, sizeCls = 'w-10 h-10') {
         if (giftObj && giftObj.img) {
-          return `<img src="${esc(giftObj.img)}" alt="${esc(giftObj.name)}" class="${sizeCls} object-contain" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><span style="display:none" class="${sizeCls} items-center justify-center text-2xl">${esc(giftObj.emoji || '🎁')}</span>`;
+          return `<img src="${esc(giftObj.img)}" alt="${esc(giftObj.name)}" class="${sizeCls} object-contain" data-gift-image /><span style="display:none" class="${sizeCls} items-center justify-center text-2xl">${esc(giftObj.emoji || '🎁')}</span>`;
         }
         return `<span class="${sizeCls} flex items-center justify-center text-2xl">${esc(giftObj?.emoji || '🎁')}</span>`;
       }
@@ -1215,6 +1226,7 @@
       let activeBufferSource = null;
 
       async function playAudioBlob(blob, userKey = '') {
+        if(signal.aborted) return false;
         if (!blob || blob.size < 100) {
           setTtsDiag('⚠️ Audio vacío recibido del servidor');
           return false;
@@ -1298,7 +1310,7 @@
 
       async function playEdgeTts(text, userKey = '') {
         try {
-          const res = await fetch('/api/tts/edge', {
+          const res = await panelFetch('/api/tts/edge', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, voice: state.edgeVoice || 'es-PE-CamilaNeural', rate: state.ttsRate || 1.05 })
@@ -1312,7 +1324,7 @@
 
       async function playTikTokTts(text, userKey = '') {
         try {
-          const res = await fetch('/api/tts/tiktok', {
+          const res = await panelFetch('/api/tts/tiktok', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, voice: state.tiktokVoice || 'es_mx_002' })
@@ -1327,7 +1339,7 @@
       async function playStreamElementsTts(text, userKey = '') {
         for (const ep of ['/api/tts/streamlabs', '/api/tts/streamelements']) {
           try {
-            const res = await fetch(ep, {
+            const res = await panelFetch(ep, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ text, voice: state.seVoice || 'Mia' })
@@ -1341,7 +1353,7 @@
 
       async function playGoogleTts(text, userKey = '') {
         try {
-          const res = await fetch('/api/tts/google', {
+          const res = await panelFetch('/api/tts/google', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, lang: state.googleAccent || 'es-PE' })
@@ -1355,7 +1367,7 @@
 
       async function playFishAudio(text, userKey = '') {
         try {
-          const res = await fetch('/api/tts/fish', {
+          const res = await panelFetch('/api/tts/fish', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1384,13 +1396,13 @@
         try {
           let res;
           if (key) {
-            res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}`, {
+            res = await panelFetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}`, {
               method: 'POST',
               headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
               body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' })
             });
           } else {
-            res = await fetch('/api/tts/elevenlabs', {
+            res = await panelFetch('/api/tts/elevenlabs', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ text, voiceId: vid })
@@ -1409,7 +1421,7 @@
         }
       }
 
-      function buildSpeakUrl(text) {
+      function buildSpeakBody(text) {
         const eng = state.ttsEngine || 'google';
         let voice = state.googleAccent || 'es-PE';
         let model = '';
@@ -1428,12 +1440,12 @@
           text: String(text || '').slice(0, 220),
           t: String(Date.now())
         });
-        return '/api/tts/speak?' + params.toString();
+        return JSON.stringify(Object.fromEntries(params));
       }
 
-      async function playDirectStream(text, userKey = '') {
+      async function playDirectStream(text, userKey, signal) {
         const player = document.getElementById('ttsNativePlayer') || globalTtsAudio;
-        const url = buildSpeakUrl(text);
+        const body=buildSpeakBody(text);
         const fp = getFunnyPlaybackParams(userKey);
         const needStretch = !fp.isNormal || Math.abs(fp.rate - 1.0) > 0.01;
         setTtsDiag(`⏳ Generando voz (${state.ttsEngine})...`);
@@ -1442,7 +1454,7 @@
         let usedEngine = state.ttsEngine;
         let errReason = '';
         try {
-          const res = await fetch(url, { cache: 'no-store' });
+          const res = await panelFetch('/api/tts/speak',{method:'POST',headers:{'Content-Type':'application/json'},body,cache:'no-store',signal:AbortSignal.any([signal,AbortSignal.timeout(15000)]) });
           usedEngine = res.headers.get('X-TTS-Used') || state.ttsEngine;
           errReason = res.headers.get('X-TTS-Error') || '';
           if (!res.ok) {
@@ -1451,10 +1463,11 @@
           }
           blob = await res.blob();
         } catch (err) {
-          setTtsDiag('❌ No se pudo conectar con el servidor de voz');
+          if (!signal.aborted) setTtsDiag('❌ No se pudo conectar con el servidor de voz');
           return false;
         }
 
+        if(signal.aborted) return false;
         if (!blob || blob.size < 100) {
           setTtsDiag('⚠️ Audio vacío recibido del servidor');
           return false;
@@ -1474,6 +1487,8 @@
             if (settled) return;
             settled = true;
             clearTimeout(guard);
+            signal.removeEventListener('abort',cancel);
+            state.currentTtsAudio=null;
             player.onended = null;
             player.onerror = null;
             try { URL.revokeObjectURL(objUrl); } catch (_) {}
@@ -1492,6 +1507,8 @@
             } catch (_) {}
           }
           const guard = setTimeout(() => { try { player.pause(); } catch (_) {} finish(true); }, 22000);
+          const cancel=()=>{player.pause();finish(false)};
+          signal.addEventListener('abort',cancel,{once:true});
           player.onended = () => {
             if (!isFallback) setTtsDiag(`✅ Listo (${usedEngine})`);
             finish(true);
@@ -1508,19 +1525,31 @@
           }
         });
 
-        if (playedHtml) return true;
-        // Clean Web Audio API fallback (zero distortion, no robotic speechSynthesis!)
-        return await playAudioBlob(blob, userKey);
+        return playedHtml;
       }
-
-      async function pumpTts() {
-        if (!state.ttsEnabled || state.ttsSpeaking || !state.ttsQueue.length) { renderTtsQueue(); return; }
-        const item = state.ttsQueue[0];
-        state.ttsSpeaking = true;
+      let activeVoice=null;
+      function stopVoice(clear){
+        if(clear) state.ttsQueue.length=0;
+        else state.ttsQueue.shift();
+        activeVoice?.abort();
         renderTtsQueue();
-        const done = () => { state.ttsQueue.shift(); state.ttsSpeaking = false; pumpTts(); };
-        await playDirectStream(item.text, item.userKey);
-        done();
+      }
+      async function pumpTts(){
+        if(!state.ttsEnabled || activeVoice || !state.ttsQueue.length){renderTtsQueue();return}
+        const item=state.ttsQueue[0];
+        const controller=activeVoice=new AbortController();
+        state.ttsSpeaking=true;
+        renderTtsQueue();
+        try{
+          await playDirectStream(item.text,item.userKey,controller.signal);
+        }catch{
+          if(!controller.signal.aborted) setTtsDiag('No se pudo reproducir el mensaje');
+        }finally{
+          if(state.ttsQueue[0]===item) state.ttsQueue.shift();
+          activeVoice=null;
+          state.ttsSpeaking=false;
+          void pumpTts();
+        }
       }
 
       function enqueueTts(raw, userKey = null, priority = false) {
@@ -1528,21 +1557,20 @@
         if (!priority && userKey && state.ttsCooldownSec > 0) {
           const now = Date.now();
           if (now - (state.ttsLastUserTs[userKey] || 0) < state.ttsCooldownSec * 1000) return;
+          if(Object.keys(state.ttsLastUserTs).length>=2000) state.ttsLastUserTs=Object.create(null);
           state.ttsLastUserTs[userKey] = now;
         }
         const clean = cleanTtsText(raw);
         if (!clean) return;
-        // Zero-delay cap: keep at most 4 items in queue (drop oldest non-priority chat if full, NEVER drop gifts!)
-        if (state.ttsQueue.length >= 4) {
-          const dropIdx = state.ttsQueue.findIndex((it, idx) => idx > 0 && !it.priority);
-          if (dropIdx > 0) state.ttsQueue.splice(dropIdx, 1);
-          else if (!priority) return;
+        const queue=state.ttsQueue;
+        if(!priority && queue.some(x=>x.userKey===userKey && x.text===clean)) return;
+        if(queue.length>=12){
+          const drop=queue.findIndex((x,i)=>i>0 && !x.priority);
+          if(drop<0) return;
+          queue.splice(drop,1);
         }
-        if (priority && state.ttsQueue.length > 1) {
-          state.ttsQueue.splice(1, 0, { text: clean, userKey, priority: true });
-        } else {
-          state.ttsQueue.push({ text: clean, userKey, priority });
-        }
+        const insert=priority ? queue.findIndex((x,i)=>i>0 && !x.priority) : -1;
+        queue.splice(insert<0?queue.length:insert,0,{text:clean,userKey,priority});
         pumpTts();
       }
 
@@ -1611,7 +1639,7 @@
 
       function queueAlert(item) {
         if (window.__tikpulseEmitOverlay && item) {
-          window.__tikpulseEmitOverlay({ type: 'alert', emoji: item.emoji || '🎁', title: item.title || '', sub: item.badgeLabel || 'TikPulse LIVE' });
+          window.__tikpulseEmitOverlay({ type: 'alert', emoji: item.emoji || '🎁', title: item.title || '', sub: item.badgeLabel || 'TikShank LIVE' });
         }
         if (state.queueMode === 'instant') {
           state.alertQueue = [item];
@@ -1711,6 +1739,8 @@
       function fmtTime(s) { return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
 
       function renderCountersAndFeeds() {
+        if(state.activity.length>200) state.activity.length=200;
+        if(state.chats.length>200) state.chats.length=200;
         document.getElementById('cntViewers').textContent = state.viewers.toLocaleString('es-ES');
         document.getElementById('cntLikes').textContent = state.likes.toLocaleString('es-ES');
         document.getElementById('cntFollows').textContent = state.follows.toLocaleString('es-ES');
@@ -1816,8 +1846,8 @@
         }
 
         const cleanU = encodeURIComponent(state.username.replace(/^@/, '') || 'tu_usuario');
-        document.getElementById('urlOverlayLikes').value = `https://tikpulse-live.onrender.com/overlay-likes.html?user=${cleanU}&token=${state.token}`;
-        document.getElementById('urlOverlayMaster').value = `https://tikpulse-live.onrender.com/overlay?user=${cleanU}&token=${state.token}`;
+        document.getElementById('urlOverlayLikes').value = `${location.origin}/overlay-likes.html?user=${cleanU}&token=${state.token}`;
+        document.getElementById('urlOverlayMaster').value = `${location.origin}/overlay?user=${cleanU}&token=${state.token}`;
       }
 
       function renderRankList(elId, arr, icon, color, maxItems) {
@@ -1977,7 +2007,7 @@
         state.activity.unshift({ kind: 'chat', user, text });
         if (state.chatbotEnabled) {
           const cmd = state.botCommands.find((c) => text.trim().toLowerCase().startsWith(c.trigger.toLowerCase()));
-          if (cmd) setTimeout(() => { state.chats.unshift({ user: '🤖 TikPulse Bot', text: cmd.reply, isBot: true }); renderCountersAndFeeds(); }, 300);
+          if (cmd) setTimeout(() => { state.chats.unshift({ user: '🤖 TikShank Bot', text: cmd.reply, isBot: true }); renderCountersAndFeeds(); }, 300);
         }
         state.actions.filter((a) => a.enabled && a.type === 'keyword' && a.keyword && text.toLowerCase().includes(a.keyword.toLowerCase()))
           .forEach((a) => runAction(a, user, 1));
@@ -2000,8 +2030,29 @@
       // ---------- NAVIGATION & MODAL ----------
       function openDrawer() { document.getElementById('appSidebar').classList.remove('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.remove('hidden'); }
       function closeDrawer() { document.getElementById('appSidebar').classList.add('-translate-x-full'); document.getElementById('sidebarBackdrop').classList.add('hidden'); }
+      const filterNav=document.querySelector('#filterNav');
+      const norm=v=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+      filterNav.oninput=()=>{
+        let count=0;
+        document.querySelectorAll('[data-tab]').forEach(b=>{
+          const show=norm(b.textContent+' '+TAB_TITLES[b.dataset.tab]).includes(norm(filterNav.value));
+          b.style.display=show?'':'none';
+          if(show) count++;
+        });
+        document.querySelector('#emptyNav').hidden=!!count;
+      };
+      filterNav.onkeydown=e=>{
+        if(e.key==='Enter') Array.from(document.querySelectorAll('[data-tab]')).find(b=>b.style.display!=='none')?.click();
+        if(e.key==='Escape') closeDrawer();
+      };
       function switchTab(id) {
+        filterNav.value=''; filterNav.oninput();
+        if (!Object.hasOwn(TAB_TITLES,id)) return;
         state.activeTab = id;
+        document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===id?'page':'false'));
+        if (id==='ganancias') window.refreshHistory?.();
+        window.scrollTo(0,0);
+        document.querySelector('main').scrollTop=0;
         document.querySelectorAll('.tab-panel').forEach((s) => s.classList.toggle('hidden', s.id !== `tab-${id}`));
         document.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === id));
         document.getElementById('topPageTitle').textContent = TAB_TITLES[id] || id;
@@ -2074,7 +2125,7 @@
 
         if (badgeEl) {
           if (players.length && battleData.active) {
-            badgeEl.textContent = '🔴 BATALLA REAL EN VIVO';
+            badgeEl.textContent = battleData.multiMode ? 'COMPARACIÓN DE SALAS' : '🔴 BATALLA EN VIVO';
             badgeEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 animate-pulse';
           } else if (players.length) {
             badgeEl.textContent = '🏁 PARTIDA FINALIZADA';
@@ -2113,7 +2164,7 @@
           });
 
           const maxScore = Math.max(1, ...hosts.map((h) => Number(h.score || 0)));
-          const isMulti = Boolean(battleData?.multiMode);
+          const isMulti = Boolean(battleData?.multiMode && !battleData.freeForAll);
           const myHost = hosts[0];
           const myScore = Number(myHost?.score || 0);
           const rivals = hosts.slice(1);
@@ -2135,7 +2186,8 @@
             <div class="space-y-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 ${statusPillHtml}
-                <span class="text-[11px] text-slate-400 font-semibold">${esc(modeLabel)} · ${battleData.scoreSource === 'individual_tiktok' || battleData.scoreSource === 'individual_rooms' || battleData.scoreSource === 'individual_fanticket' ? 'Puntaje individual real' : (hosts.length >= 3 ? 'Barra PK TikTok (grupal)' : 'En tiempo real')}</span>
+              ${isMulti ? '<span class="text-xs font-bold">Equipo 1 · '+Number(battleData.team1Total)+' &nbsp; / &nbsp; Equipo 2 · '+Number(battleData.team2Total)+'</span>' : ''}
+                <span class="text-[11px] text-slate-400 font-semibold">${esc(modeLabel)} · ${battleData.multiMode ? 'Monedas de regalos' : battleData.scoreSource === 'individual_tiktok' || battleData.scoreSource === 'individual_rooms' || battleData.scoreSource === 'individual_fanticket' ? 'Puntaje individual real' : (hosts.length >= 3 ? 'Barra PK TikTok (grupal)' : 'En tiempo real')}</span>
               </div>
 
               <div class="space-y-2.5">
@@ -2153,7 +2205,7 @@
                       <div class="flex items-center justify-between gap-2">
                         <div class="flex items-center gap-2 min-w-0">
                           <span class="text-sm shrink-0">${medal}</span>
-                          <span class="text-sm font-extrabold text-white truncate">${esc(h.displayName)}</span>
+                          <span class="text-sm font-extrabold text-white truncate">${isMulti?'E'+h.team+' · ':''}${esc(h.displayName)}</span>
                           ${editBtn}
                         </div>
                         <span class="font-display text-xl sm:text-2xl font-extrabold shrink-0" style="color:${pal.text}">${sc.toLocaleString('es-ES')} <span class="text-xs font-bold opacity-85">pts</span></span>
@@ -2461,12 +2513,7 @@
         renderCountersAndFeeds(); renderBattleBoard();
       });
       document.getElementById('btnConnectLive').addEventListener('click', () => {
-        if (window.__tikpulseSocketActive) return;
-        state.connected = !state.connected;
-        document.getElementById('connectBtnText').textContent = state.connected ? 'Conectado' : 'Conectar';
-        document.getElementById('sidebarConnText').textContent = state.connected ? 'Conectado' : 'Sin conexión';
-        document.getElementById('sidebarConnDot').className = state.connected ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-slate-500';
-        document.getElementById('topLivePill').classList.toggle('opacity-40', !state.connected);
+        if (!window.__tikpulseSocketActive) toast('Servidor no disponible. Revisa tu conexión.');
       });
 
       document.getElementById('btnQuickSimGift').addEventListener('click', () => fireGift(['Rose', 'Galaxy', 'Finger Heart', 'Lion', 'TikTok Universe'][Math.floor(Math.random() * 5)], 1));
@@ -2660,7 +2707,7 @@
         if (state.ttsFunnyEffect && state.ttsFunnyEffect !== 'normal') {
           toast('Nota: Tienes un efecto gracioso activo; ponlo en "Normal" para oír tu clon limpio.', 'pink');
         }
-        unlockMobileAudio(); enqueueTts('¡Hola! Esta es tu voz clonada con Fish Audio en TikPulse LIVE.', 'Prueba Fish', true);
+        unlockMobileAudio(); enqueueTts('¡Hola! Esta es tu voz clonada con Fish Audio en TikShank LIVE.', 'Prueba Fish', true);
       });
       try {
         const savedFishRef = localStorage.getItem('tikpulse_fish_ref_id');
@@ -2855,10 +2902,10 @@
         state.ttsEnabled = !state.ttsEnabled;
         e.currentTarget.classList.toggle('active', state.ttsEnabled);
         document.getElementById('sidebarTtsState').textContent = state.ttsEnabled ? 'ON' : 'OFF';
-        if (!state.ttsEnabled && 'speechSynthesis' in window) { window.speechSynthesis.cancel(); state.ttsSpeaking = false; }
+        if (!state.ttsEnabled) stopVoice(true); else pumpTts();
       });
-      document.getElementById('btnTtsSkip').addEventListener('click', () => { if (state.currentTtsAudio) { try { state.currentTtsAudio.pause(); } catch (_) {} state.currentTtsAudio = null; } if ('speechSynthesis' in window) window.speechSynthesis.cancel(); state.ttsQueue.shift(); state.ttsSpeaking = false; pumpTts(); });
-      document.getElementById('btnTtsClear').addEventListener('click', () => { if (state.currentTtsAudio) { try { state.currentTtsAudio.pause(); } catch (_) {} state.currentTtsAudio = null; } if ('speechSynthesis' in window) window.speechSynthesis.cancel(); state.ttsQueue = []; state.ttsSpeaking = false; renderTtsQueue(); });
+      document.getElementById('btnTtsSkip').onclick=()=>stopVoice(false);
+      document.getElementById('btnTtsClear').onclick=()=>stopVoice(true);
 
       // Chat & Bot
       document.getElementById('chatSearchInput').addEventListener('input', renderCountersAndFeeds);
@@ -2871,7 +2918,7 @@
       // Viewers & Overlay
       document.getElementById('btnSimJoin').addEventListener('click', () => { const u = sampleUsers[Math.floor(Math.random() * sampleUsers.length)]; state.viewers += 1; state.memberJoins.unshift({ user: u, time: 'Ahora' }); state.activity.unshift({ kind: 'join', user: u, text: 'entró al LIVE 👋' }); renderCountersAndFeeds(); });
       document.querySelectorAll('[data-copy-ov]').forEach((b) => { b.addEventListener('click', () => { const k = b.getAttribute('data-copy-ov'); copyStr(document.getElementById(k === 'likes' ? 'urlOverlayLikes' : 'urlOverlayMaster').value); }); });
-      document.getElementById('btnRegenToken').addEventListener('click', () => { state.token = 'tp_' + Math.random().toString(36).slice(2, 11); localStorage.setItem('tikpulse_room_token', state.token); renderCountersAndFeeds(); toast('Token regenerado'); });
+      document.getElementById('btnRegenToken').addEventListener('click', () => { state.token = 'tp_' + Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,'0')).join(''); localStorage.setItem('tikpulse_room_token', state.token); renderCountersAndFeeds(); toast('Token regenerado'); });
       document.getElementById('btnToggleOvChroma').addEventListener('click', () => { state.ovChroma = !state.ovChroma; document.getElementById('overlayLikesPreview').classList.toggle('overlay-chroma', state.ovChroma); });
 
       // Auto-simulator
@@ -2895,6 +2942,7 @@
         } else toast('Auto-simulador pausado', 'pink');
       });
 
+      document.querySelector('[data-tab="dashboard"]').setAttribute('aria-current','page');
       if (window.lucide && window.lucide.createIcons) window.lucide.createIcons();
       populateGiftSelect();
       renderVisualGiftGrid();
@@ -2909,7 +2957,7 @@
         const listEl = document.getElementById('soundLibraryList');
         const optGrp = document.getElementById('optGroupLibrary');
         try {
-          const res = await fetch('/api/sounds');
+          const res = await panelFetch('/api/sounds');
           const data = await res.json();
           const sounds = Array.isArray(data?.sounds) ? data.sounds : [];
           if (optGrp) {
@@ -2954,7 +3002,7 @@
         const reader = new FileReader();
         reader.onload = async () => {
           try {
-            const res = await fetch('/api/sounds/upload', {
+            const res = await panelFetch('/api/sounds/upload', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ filename: file.name, dataBase64: reader.result })
@@ -2973,7 +3021,7 @@
 
       async function loadServerTtsVoices(forceRefresh = false) {
         try {
-          const res = await fetch('/api/tts/voices' + (forceRefresh ? '?refresh=1' : ''));
+          const res = await panelFetch('/api/tts/voices' + (forceRefresh ? '?refresh=1' : ''));
           const d = await res.json();
           const fBadge = document.getElementById('fishKeyBadge');
           if (fBadge) {
@@ -3045,6 +3093,7 @@
         try { localStorage.setItem('tikpulse_el_voice_id', state.elVoiceId); } catch (_) {}
       });
       refreshSoundLibrary();
+      window.reloadVoices = loadServerTtsVoices;
       loadServerTtsVoices();
     })();
   </script>
@@ -3203,9 +3252,11 @@
         `).join('');
       }
 
+      window.refreshHistory = fetchEarnHistory;
+      let historyTimer;
       async function fetchEarnHistory() {
         try {
-          const r = await fetch('/api/earnings/history');
+          const r = await panelFetch('/api/earnings/history');
           if (!r.ok) return;
           earnHistoryCache = await r.json();
           renderEarnHistoryTable();
@@ -3216,7 +3267,8 @@
         if (!d) return;
         lastEarnings = d;
         renderEarningsPanel();
-        fetchEarnHistory();
+        if (!historyTimer && !document.querySelector('#tab-ganancias').classList.contains('hidden'))
+          historyTimer=setTimeout(()=>{historyTimer=null;fetchEarnHistory()},2000);
       };
 
       document.querySelectorAll('.earn-curr-btn').forEach((btn) => {
@@ -3239,7 +3291,9 @@
         const delBtn = e.target.closest('[data-del-earn]');
         if (!delBtn) return;
         const u = delBtn.getAttribute('data-del-earn');
-        await fetch('/api/earnings/history/' + encodeURIComponent(u), { method: 'DELETE' });
+        if (!confirm('¿Eliminar el historial de ' + u + '?')) return;
+        const result = await panelFetch('/api/earnings/history/' + encodeURIComponent(u), { method: 'DELETE' }).catch(()=>null);
+        if (!result?.ok) return alert('No se pudo eliminar. Revisa la conexión y la clave.');
         fetchEarnHistory();
       });
 
@@ -3279,7 +3333,7 @@
       const savedUser = localStorage.getItem('tikpulse_live_user') || '';
       if (savedUser && inp) inp.value = savedUser;
 
-      let secretInput = null;
+      sessionStorage.removeItem('tikpulse_secret');
       const statusBanner = document.createElement('div');
       statusBanner.id = 'liveConnBanner';
       statusBanner.className = 'hidden mt-2 text-xs px-3 py-2 rounded-lg border border-rose-500/40 bg-rose-500/10 text-rose-200';
@@ -3302,17 +3356,17 @@
       }
 
       window.__tikpulseEmitOverlay = function (payload) {
-        const secret = secretInput ? secretInput.value.trim() : (sessionStorage.getItem('tikpulse_secret') || '');
-        socket.emit('overlay:emit', { token: getToken(), secret, payload });
+
+        socket.emit('overlay:emit', { token: getToken(), payload });
       };
 
       function tryResume() {
         const token = getToken();
         const username = (localStorage.getItem('tikpulse_live_user') || '').trim();
-        const secret = secretInput ? secretInput.value.trim() : (sessionStorage.getItem('tikpulse_secret') || '');
+
         if (username) {
           showBanner(`Reconectando automáticamente con @${username}...`, true);
-          socket.emit('room:resume', { token, username, secret });
+          socket.emit('room:resume', { token, username });
         } else {
           socket.emit('room:join', { token });
         }
@@ -3323,34 +3377,33 @@
         if (pkInfo && cfg && cfg.hasEulerKey) {
           pkInfo.innerHTML = '<span class="text-emerald-300 font-bold">🔑 Euler API activa</span> · Datos reales del LIVE';
         }
-        if (cfg && cfg.requiresSecret && btn && btn.parentElement) {
-          secretInput = document.createElement('input');
-          secretInput.type = 'password';
-          secretInput.placeholder = 'Clave PANEL_SECRET';
-          secretInput.value = sessionStorage.getItem('tikpulse_secret') || '';
-          secretInput.className = 'bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white w-44 focus:outline-none focus:border-pink-500';
-          secretInput.addEventListener('input', () => sessionStorage.setItem('tikpulse_secret', secretInput.value));
-          btn.parentElement.insertBefore(secretInput, btn);
+        if(cfg?.requiresSecret){
+          const exit=document.createElement('button');
+          exit.textContent='Cerrar sesión';
+          exit.className='p-3 text-xs text-slate-300';
+          exit.onclick=async()=>{await fetch('/api/logout',{method:'POST'});location.replace('/')};
+          document.getElementById('appSidebar').append(exit);
         }
         if (window.__tikpulseLive && !localStorage.getItem('tikpulse_live_user')) {
           window.__tikpulseLive.setStatus(false, null, '');
         }
-        tryResume();
-      }).catch(() => tryResume());
+      }).catch(() => showBanner('No se pudo cargar la configuración.',false));
 
+      if(socket.connected)tryResume();
       socket.on('connect', () => {
-        if (localStorage.getItem('tikpulse_live_user')) tryResume();
+        if(socket.recovered!==true && !localStorage.getItem('tikpulse_live_user')) socket.emit('room:join',{token:getToken()}); else if(socket.recovered!==true) tryResume();
       });
 
       let liveConnected = false;
+      socket.on("disconnect", () => { liveConnected=false; window.__tikpulseLive?.setStatus(false,null,"Conexión interrumpida"); });
       if (btn) {
         btn.addEventListener('click', () => {
           const username = (inp && inp.value || '').replace(/^@/, '').trim();
           const token = getToken();
-          const secret = secretInput ? secretInput.value.trim() : '';
+
           if (liveConnected) {
             localStorage.removeItem('tikpulse_live_user');
-            socket.emit('tiktok:disconnect', { token, secret });
+            socket.emit('tiktok:disconnect', { token });
             liveConnected = false;
             showBanner('Desconectado del LIVE.', false);
             if (window.__tikpulseLive) window.__tikpulseLive.setStatus(false, username, 'Desconectado');
@@ -3368,7 +3421,7 @@
             window.__tikpulseLive.lastBattle = null;
             window.__tikpulseLive.onBattleUpdate({ active: false, players: [], matchTopUsers: [], throws: [] });
           }
-          socket.emit('tiktok:connect', { username, token, secret });
+          socket.emit('tiktok:connect', { username, token });
         });
       }
 
@@ -3395,8 +3448,40 @@
       socket.on('tiktok:sub', (d) => window.__tikpulseLive && window.__tikpulseLive.onSub(d));
       socket.on('tiktok:viewers', (d) => window.__tikpulseLive && window.__tikpulseLive.onViewers(d));
       socket.on('tiktok:gifts_catalog', (list) => window.__tikpulseApplyLiveGifts && window.__tikpulseApplyLiveGifts(list));
-      socket.on('tiktok:battle_update', (battleData) => window.__tikpulseLive && window.__tikpulseLive.onBattleUpdate(battleData));
-      socket.on('battle:multi_update', (battleData) => window.__tikpulseLive && window.__tikpulseLive.onBattleUpdate(battleData));
+      let comparing=false, official=null;
+      const format=document.querySelector('#format'),roster=document.querySelector('#roster'),notice=document.querySelector('#multiStatus');
+      function drawRoster(){
+        const old=Array.from(roster.children,x=>x.value);
+        roster.replaceChildren();
+        const f=format.value, solo=f.startsWith('ffa'), n=solo?Number(f[3]):Number(f[0])+Number(f[2]);
+        for(let i=0;i<n;i++){
+          const field=document.createElement('input');
+          field.placeholder=solo?'@usuario '+(i+1):'Equipo '+(i<Number(f[0])?1:2)+' · @usuario '+(i+1);
+          field.setAttribute('aria-label',field.placeholder);
+          field.required=true;field.maxLength=33;
+          field.value=old[i]||(!i?savedUser:'');
+          roster.append(field);
+        }
+      }
+      format.onchange=drawRoster;drawRoster();
+      document.querySelector('#multiForm').onsubmit=e=>{
+        e.preventDefault();
+        const users=Array.from(roster.children,x=>x.value.trim().replace(/^@/,'').toLowerCase());
+        if(new Set(users).size!==users.length || users.some(x=>!/^[a-z0-9._]{2,32}$/.test(x))){
+          notice.textContent='Usa cuentas diferentes y revisa los nombres.';return;
+        }
+        if(!socket.connected){notice.textContent='Sin conexión al servidor';return;}
+        notice.textContent='Conectando salas…';
+        socket.emit('battle:multi_connect',{token:getToken(),users,format:format.value});
+      };
+      document.querySelector('#resetPK').onclick=()=>{if(comparing && confirm('¿Reiniciar los puntos de esta comparación?'))socket.emit('battle:multi_reset_scores',{token:getToken()})};
+      document.querySelector('#stopPK').onclick=()=>socket.emit('battle:multi_disconnect',{token:getToken()});
+      socket.on('tiktok:battle_update',d=>{official=d;if(!comparing)window.__tikpulseLive?.onBattleUpdate(d)});
+      socket.on('battle:multi_update',d=>{
+        comparing=!!d.active;
+        notice.textContent=comparing?d.players.map(h=>h.username+' · '+h.statusText).join('  /  '):'Comparación cerrada';
+        window.__tikpulseLive?.onBattleUpdate(comparing?d:official||d);
+      });
       socket.on('tiktok:rival_chat', (d) => window.__tikpulseLive && window.__tikpulseLive.onRivalChat && window.__tikpulseLive.onRivalChat(d));
       socket.on('tiktok:rival_status', (d) => window.__tikpulseLive && window.__tikpulseLive.onRivalStatus && window.__tikpulseLive.onRivalStatus(d));
       socket.on('tiktok:earnings_update', (d) => window.__tikpulseOnEarnings && window.__tikpulseOnEarnings(d));
@@ -3409,14 +3494,14 @@
           e.preventDefault();
           const u = rivalInp.value.replace(/^@/, '').trim();
           if (!u) return;
-          const secret = secretInput ? secretInput.value.trim() : (sessionStorage.getItem('tikpulse_secret') || '');
-          socket.emit('rival:connect', { username: u, token: getToken(), secret });
+
+          socket.emit('rival:connect', { username: u, token: getToken() });
         });
       }
       if (rivalDiscBtn) {
         rivalDiscBtn.addEventListener('click', () => {
-          const secret = secretInput ? secretInput.value.trim() : (sessionStorage.getItem('tikpulse_secret') || '');
-          socket.emit('rival:disconnect', { token: getToken(), secret });
+
+          socket.emit('rival:disconnect', { token: getToken() });
         });
       }
     })();

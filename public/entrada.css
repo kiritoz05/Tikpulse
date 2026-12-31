@@ -1,0 +1,11 @@
+body{background:#09090b url(/fondo.webp) 65% center/cover no-repeat;place-items:center start;padding:5vh 0 5vh 9vw}
+form{background:#100e10e8;border:1px solid #ffffff26;box-shadow:0 24px 80px #0009;backdrop-filter:blur(14px);text-align:center}
+img{display:block;margin:0 auto 14px;border-radius:22px}
+b{color:#fbc778;letter-spacing:4px;font-size:11px}
+h1{letter-spacing:-1px;font-size:27px;margin:12px 0 24px}
+label{display:block;text-align:left;color:#e1d5cc;font-size:14px}
+input{background:#060608;border-color:#554748}
+button{background:linear-gradient(115deg,#c50d21,#e42d21);color:white}
+button:hover{filter:brightness(1.15)}
+:focus-visible{outline:2px solid #ffbf69}
+@media(max-width:760px){body{padding:40vh 0 4vh;background-position:79% top;background-size:auto 65vh;place-items:end center}form{padding:20px;width:min(92%,385px)}img{width:82px;height:82px}h1{margin:6px 0 12px;font-size:23px}}

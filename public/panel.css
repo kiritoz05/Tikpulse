@@ -1,0 +1,49 @@
+body{background:#090d16 radial-gradient(ellipse at 67% 0,#14273c,transparent 60%) fixed;color:#e6eef9}
+#appSidebar{background:#0c1220;border-color:#253046;height:100dvh}
+#filterNav{margin:10px 14px 0;padding:10px 12px;background:#151e30;border:1px solid #334159;border-radius:10px;font-size:13px;color:#fff;min-width:0}
+#emptyNav{padding:12px;color:#acbfd5;font-size:13px}
+#appSidebar .nav-item{font-size:13px;min-height:41px;color:#bfcee4;transition:background .15s}
+#appSidebar .nav-item:hover{background:#1b2940}
+#appSidebar .nav-item.active{background:#10323e;color:#85fff2;border:0;box-shadow:inset 3px 0 #4cebd7}
+header.sticky{background:#0b1120f5}
+.tp-card{background:linear-gradient(120deg,#162237,#101827);border:1px solid #293951;box-shadow:0 6px 20px #03061430;border-radius:18px}
+.tp-btn-primary{background:#58efdc;color:#07211e;box-shadow:0 4px 14px #23e8d41a}
+.tab-panel input:not([type=range]),.tab-panel select,.tab-panel textarea{border-color:#394b64;max-width:100%}
+.tab-panel .text-slate-500{color:#96abc5}
+.tab-panel .text-pinkNeon{color:#ff809c}
+.tab-panel .text-xs{font-size:13px;line-height:1.5}
+.tab-panel .grid>*{min-width:0}
+.tab-panel .tp-card{overflow-wrap:anywhere;min-width:0}
+body :focus-visible{outline:2px solid #56e5d6!important;outline-offset:2px}
+@media(max-width:640px){
+main.flex-1{padding:12px}
+header.sticky{padding:10px}
+#topLivePill{white-space:nowrap}
+.tab-panel button{white-space:normal}
+.tab-panel input,.tab-panel select{min-width:0}
+.tab-panel .tp-card{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#topLivePill.opacity-40{font-size:0;opacity:1;background:#182335;color:#b3c4dc;border-color:#394961;gap:0}
+#topLivePill.opacity-40 span{display:none}
+#topLivePill.opacity-40::after{content:"Sin conexión";font-size:11px}
+@media(max-width:640px){input[aria-label="Clave del panel"]{width:100%}#topPageTitle{font-size:14px}}
+.multi,#roster{display:flex;flex-wrap:wrap;gap:10px}
+#roster{flex:1 1 100%}
+.multi input,.multi select,.multi button{font-size:13px;border-radius:10px;padding:10px 13px}
+.multi input,.multi select,.multi button:not(.tp-btn-primary){background:#0c1423;border:1px solid #334159;color:#ecf5ff}
+.multi input{flex:1 1 160px;width:0}
+body{background:#0e0c0f radial-gradient(ellipse at top right,#351315,transparent 65%) fixed}
+#appSidebar,header.sticky{background:#100e11;border-color:#382629}
+#appSidebar .nav-item.active{background:linear-gradient(90deg,#571519,#271418);color:#fff0d7;box-shadow:inset 3px 0 #ff4036}
+#appSidebar .nav-item:hover,#filterNav{background:#241b1f;border-color:#493337}
+.tp-card{background:linear-gradient(125deg,#211c20,#151316);border-color:#3c2c32}
+.tp-btn-primary{background:linear-gradient(115deg,#b90d22,#de2d20);color:white;box-shadow:0 5px 18px #e7212225}
+.text-cyanNeon,#appSidebar .text-cyanNeon,.tab-panel .text-pinkNeon{color:#ffc875}
+#appSidebar .font-display{font-size:19px;font-style:italic}
+body :focus-visible{outline-color:#ffbd61!important}
+.shankHero{border-radius:18px;border:1px solid #613031;background:#08080a url(/fondo.webp) center 34%/cover;display:flex;flex-direction:column;justify-content:center;padding:0 5%;height:clamp(125px,16vw,215px);overflow:hidden}
+.shankHero span{font-size:clamp(9px,1vw,12px);letter-spacing:.3em;color:#ffc875;font-weight:700}
+.shankHero strong{font:italic 1000 clamp(29px,5vw,75px)/1.12 system-ui;letter-spacing:-.06em;color:#fff4dc}
+.shankHero i{color:#ff382c}
+@media(max-width:600px){.shankHero{height:32vw}}

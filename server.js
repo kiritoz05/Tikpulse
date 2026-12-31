@@ -13,8 +13,13 @@ if (process.env.EULER_API_KEY && SignConfig) {
 }
 
 const app = express();
+const {createHash}=require('node:crypto');
+const scriptHashes=['login.html','panel.html','public/overlay.html','public/barras-nivel.html'].flatMap(file=>{
+  const html=fs.readFileSync(path.join(__dirname,file),'utf8').replace(/\r\n?/g,'\n');
+  return Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'");
+}).join(' ');
 const ALLOWED_ORIGIN = (process.env.ALLOWED_ORIGIN || '').trim();
-const PANEL_SECRET = (process.env.PANEL_SECRET || '').trim();
+const {lineup}=require('./battle');
 const MAX_ACTIVE_ROOMS = Math.max(1, Number(process.env.MAX_ACTIVE_ROOMS) || 5);
 const USERNAME_RE = /^[a-zA-Z0-9._]{2,32}$/;
 const TOKEN_RE = /^[a-zA-Z0-9_-]{4,64}$/;
@@ -29,22 +34,43 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(cors({
-  origin: (origin, cb) => {
-    if (!origin || !ALLOWED_ORIGIN || origin === ALLOWED_ORIGIN) return cb(null, true);
-    return cb(new Error('Origin no permitido'));
-  }
-}));
-app.use(express.json({ limit: '8mb' }));
+app.disable('x-powered-by');
+const HOST = ALLOWED_ORIGIN ? '0.0.0.0' : '127.0.0.1';
+function allowed(req) {
+  const host = req.headers.host;
+  const origin = req.headers.origin;
+  if (!ALLOWED_ORIGIN && !/^(localhost|127[.]0[.]0[.]1)(:[0-9]+)?$/i.test(host)) return false;
+  if (!origin) return true;
+  if (ALLOWED_ORIGIN) return origin === ALLOWED_ORIGIN;
+  return origin === 'https://' + host || origin === 'http://' + host;
+}
+app.use((req,res,next) => {
+  if (!allowed(req)) return res.status(403).json({error:'Origen no permitido'});
+  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy',"object-src 'none'; base-uri 'none'; form-action 'self'; script-src 'self' "+scriptHashes);
+  next();
+});
+app.use(cors({origin:true}));
+const access=require('./access')(app,ALLOWED_ORIGIN);
+const PANEL_SECRET=access.enabled;
+app.use(['/api/tts', '/api/earnings', '/api/sounds/upload'], (req,res,next) => {
+  res.setHeader('Cache-Control','no-store');
+  next();
+});
+app.use('/api/sounds/upload',express.json({limit:'8mb'}));
+app.use(express.json({limit:'64kb'}));
+app.use((err,req,res,next) => res.status(err.status === 413 ? 413 : 400).json({error:'Solicitud no válida'}));
 app.use((req, res, next) => {
   if (req.path === '/' || req.path.endsWith('.html')) {
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   }
   next();
 });
+app.get(['/', '/index.html'],(req,res)=>res.sendFile(path.join(__dirname,'panel.html')));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const rateBuckets = new Map();
+setInterval(()=>{for(const [key,times] of rateBuckets)if(times.at(-1)<Date.now()-60000)rateBuckets.delete(key)},60000).unref();
 function allowRequest(ip, maxPerMin = 40) {
   const now = Date.now();
   const bucket = rateBuckets.get(ip) || [];
@@ -56,9 +82,7 @@ function allowRequest(ip, maxPerMin = 40) {
 }
 
 app.get('/api/health', (_req, res) => res.json({
-  ok: true,
-  hasEulerKey: Boolean(process.env.EULER_API_KEY),
-  activeRooms: activeConnections.size
+  ok: true
 }));
 app.get('/api/config', (_req, res) => res.json({
   requiresSecret: Boolean(PANEL_SECRET),
@@ -117,13 +141,13 @@ async function synthesizeGoogleMp3(text, lang = 'es-PE') {
   return Buffer.from(await up.arrayBuffer());
 }
 
-app.get('/api/tts/speak', async (req, res) => {
+app.post('/api/tts/speak', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   if (!allowRequest(ip, 60)) return res.status(429).send('Rate limit');
-  const text = String(req.query.text || '').trim().slice(0, 240);
-  const engine = String(req.query.engine || 'google').trim().toLowerCase();
-  const voice = String(req.query.voice || '').trim();
-  const model = String(req.query.model || '').trim();
+  const text = String(req.body?.text || '').trim().slice(0, 240);
+  const engine = String(req.body?.engine || 'google').trim().toLowerCase();
+  const voice = String(req.body?.voice || '').replace(/[^a-zA-Z0-9_ -]/g,'').slice(0,100);
+  const model = String(req.body?.model || '').trim();
   if (!text) return res.status(400).send('Texto vacío');
 
   let audioBuf = null;
@@ -161,7 +185,7 @@ app.get('/api/tts/speak', async (req, res) => {
             detail = j?.message || j?.detail?.message || j?.detail || '';
           } catch (_) {}
           errNote = `Fish ${up.status}${detail ? ': ' + String(detail).slice(0, 80) : ''}`;
-          console.warn(`[TikPulse TTS] ${errNote}`, errBody.slice(0, 200));
+          console.warn(`[TikShank TTS] ${errNote}`, errBody.slice(0, 200));
         }
       }
     } else if (engine === 'elevenlabs') {
@@ -203,7 +227,7 @@ app.get('/api/tts/speak', async (req, res) => {
             detail = j?.detail?.message || j?.detail?.status || j?.message || '';
           } catch (_) {}
           errNote = `ElevenLabs ${up.status}${detail ? ': ' + String(detail).slice(0, 80) : ''}`;
-          console.warn(`[TikPulse TTS] ${errNote}`, errBody.slice(0, 200));
+          console.warn(`[TikShank TTS] ${errNote}`, errBody.slice(0, 200));
         }
       }
     } else if (engine === 'streamelements') {
@@ -288,7 +312,7 @@ async function fetchElevenLabsClonedVoices(forceRefresh = false) {
       signal: AbortSignal.timeout(6000)
     });
     if (!up.ok) {
-      console.warn(`[TikPulse TTS] No se pudieron listar voces de ElevenLabs (${up.status})`);
+      console.warn(`[TikShank TTS] No se pudieron listar voces de ElevenLabs (${up.status})`);
       return elVoicesCache.voices;
     }
     const data = await up.json().catch(() => null);
@@ -307,7 +331,7 @@ async function fetchElevenLabsClonedVoices(forceRefresh = false) {
     elVoicesCache = { ts: Date.now(), voices: custom };
     return custom;
   } catch (e) {
-    console.warn('[TikPulse TTS] Error consultando voces de ElevenLabs:', e?.message || e);
+    console.warn('[TikShank TTS] Error consultando voces de ElevenLabs:', e?.message || e);
     return elVoicesCache.voices;
   }
 }
@@ -357,10 +381,10 @@ async function fetchFishAudioVoices(forceRefresh = false) {
           };
         });
     } else {
-      console.warn(`[TikPulse TTS] No se pudieron listar voces clonadas de Fish Audio (${selfRes.value.status})`);
+      console.warn(`[TikShank TTS] No se pudieron listar voces clonadas de Fish Audio (${selfRes.value.status})`);
     }
   } else {
-    console.warn('[TikPulse TTS] Error consultando voces clonadas de Fish Audio:', selfRes.reason?.message || selfRes.reason);
+    console.warn('[TikShank TTS] Error consultando voces clonadas de Fish Audio:', selfRes.reason?.message || selfRes.reason);
   }
 
   if (esRes.status === 'fulfilled' && esRes.value.ok) {
@@ -422,9 +446,6 @@ app.get('/api/tts/voices', async (req, res) => {
 app.post('/api/tts/elevenlabs', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   if (!allowRequest(ip, 25)) return res.status(429).json({ error: 'Demasiadas peticiones' });
-  if (PANEL_SECRET && req.headers['x-panel-secret'] !== PANEL_SECRET) {
-    return res.status(401).json({ error: 'Clave del panel (PANEL_SECRET) incorrecta' });
-  }
   const apiKey = process.env.ELEVENLABS_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'ELEVENLABS_API_KEY no configurada en el servidor' });
 
@@ -461,9 +482,6 @@ app.post('/api/tts/elevenlabs', async (req, res) => {
 app.post('/api/tts/fish', async (req, res) => {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   if (!allowRequest(ip, 30)) return res.status(429).json({ error: 'Demasiadas peticiones' });
-  if (PANEL_SECRET && req.headers['x-panel-secret'] !== PANEL_SECRET) {
-    return res.status(401).json({ error: 'Clave del panel (PANEL_SECRET) incorrecta' });
-  }
   const apiKey = String(req.body?.apiKey || process.env.FISH_API_KEY || '').trim();
   if (!apiKey) return res.status(503).json({ error: 'Falta tu Fish Audio API Key (pégala en TTS o configúrala en FISH_API_KEY en Railway)' });
 
@@ -687,10 +705,17 @@ app.post('/api/sounds/upload', (req, res) => {
     const cleanB64 = b64.includes(',') ? b64.split(',').pop() : b64;
     const buf = Buffer.from(cleanB64, 'base64');
     if (buf.length > 5.2 * 1024 * 1024) return res.status(413).json({ error: 'El archivo supera los 5 MB' });
+    const signature = buf.toString('latin1',0,12);
+    const valid = {'.mp3':signature.startsWith('ID3') || (buf[0]===255 && (buf[1]&224)===224),
+      '.ogg':signature.startsWith('OggS'), '.wav':signature.startsWith('RIFF') && signature.endsWith('WAVE'),
+      '.m4a':signature.slice(4,8)==='ftyp'};
+    if (buf.length < 12 || !valid[ext] || buf.toString('base64') !== cleanB64)
+      return res.status(400).json({error:'El contenido no coincide con el formato de audio'});
     fs.mkdirSync(SOUNDS_DIR, { recursive: true });
-    fs.writeFileSync(path.join(SOUNDS_DIR, safeName), buf);
+    fs.writeFileSync(path.join(SOUNDS_DIR, safeName), buf, {flag:'wx'});
     res.json({ ok: true, file: { name: stem, filename: safeName, url: '/sounds/' + encodeURIComponent(safeName) }, sounds: listSoundLibrary() });
-  } catch (_) {
+  } catch (err) {
+    if (err.code === 'EEXIST') return res.status(409).json({error:'Ya existe este sonido. Cambia el nombre.'});
     res.status(500).json({ error: 'No se pudo guardar el audio' });
   }
 });
@@ -702,7 +727,8 @@ app.get('/barras-nivel', (_req, res) => res.sendFile(path.join(__dirname, 'publi
 
 const server = http.createServer(app);
 const io = new Server(server, {
-  cors: { origin: ALLOWED_ORIGIN || true }
+  cors: { origin: ALLOWED_ORIGIN || true },
+  allowRequest: (req, done) => done(null, allowed(req)), maxHttpBufferSize: 262144
 });
 
 const activeConnections = new Map();
@@ -1557,7 +1583,7 @@ function ensureAutoCoHostListeners(rs, emitToRoom) {
       const repeatCount = Math.max(1, Number(d.repeatCount || 1));
       const repeatEnd = Boolean(d.repeatEnd);
       const giftType = Number(d.giftDetails?.giftType ?? d.giftType ?? 0);
-      const groupId = safeId(d.groupId || d.common?.msgId || '');
+      const groupId = safeId(d.groupId || (giftType===1 ? '' : d.common?.msgId) || '');
       const streakKey = `${sender}:${giftId || giftName}:${groupId || 's'}`;
       const prevStreak = giftStreaks.get(streakKey);
       let deltaCount = repeatCount;
@@ -1654,7 +1680,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
   const options = { enableExtendedGiftInfo: true, fetchRoomInfoOnConnect: true };
   if (process.env.EULER_API_KEY) options.signApiKey = process.env.EULER_API_KEY.trim();
 
-  console.log(`[TikPulse] Conectando a @${cleanUser} (token: ${cleanToken})`);
+  console.log(`[TikShank] Conectando a @${cleanUser} (token: ${cleanToken})`);
   const tiktok = new TikTokLiveConnection(cleanUser, options);
   activeConnections.set(cleanToken, tiktok);
   const emitToRoom = (ev, data) => io.to(cleanToken).emit(ev, data);
@@ -1755,7 +1781,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
   }
 
   tiktok.on(ControlEvent.ERROR, (err) => {
-    console.error(`[TikPulse] Error en @${cleanUser}:`, err?.info || err?.message || err);
+    console.error(`[TikShank] Error en @${cleanUser}:`, err?.info || err?.message || err);
   });
 
   tiktok.on(WebcastEvent.CHAT, (d) => {
@@ -1786,7 +1812,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     const repeatCount = Math.max(1, Number(d.repeatCount || 1));
     const repeatEnd = Boolean(d.repeatEnd);
     const giftType = Number(d.giftDetails?.giftType ?? d.giftType ?? 0);
-    const groupId = safeId(d.groupId || d.common?.msgId || '');
+    const groupId = safeId(d.groupId || (giftType===1 ? '' : d.common?.msgId) || '');
 
     // Real-time delta coin tracker: counts every coin IMMEDIATELY without double-counting combos!
     const streakKey = `${user}:${giftId || giftName}:${groupId || 's'}`;
@@ -2099,7 +2125,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     } catch (_) {}
   } catch (err) {
     const rawMsg = err?.message || String(err || '');
-    console.error(`[TikPulse] Falló conexión a @${cleanUser}:`, rawMsg);
+    console.error(`[TikShank] Falló conexión a @${cleanUser}:`, rawMsg);
     let friendly = rawMsg || 'No se pudo conectar. Verifica que el usuario esté EN VIVO ahora mismo.';
     if (/offline|not live|roomId/i.test(rawMsg)) {
       friendly = `El usuario @${cleanUser} no está EN VIVO en este momento (o su cuenta es privada).`;
@@ -2137,8 +2163,9 @@ function scheduleSaveEarningsHistory() {
     try {
       const tmp = `${EARNINGS_HISTORY_FILE}.tmp`;
       fs.writeFileSync(tmp, JSON.stringify(earningsHistory, null, 2), 'utf8');
+      if(fs.existsSync(EARNINGS_HISTORY_FILE)) fs.copyFileSync(EARNINGS_HISTORY_FILE,EARNINGS_HISTORY_FILE+'.bak');
       fs.renameSync(tmp, EARNINGS_HISTORY_FILE);
-    } catch (_) {}
+    } catch (err) { console.error('Error guardando historial',err.code); }
   }, 1500);
 }
 
@@ -2298,7 +2325,8 @@ function serializeMultiBattle(sess) {
   return {
     active: Boolean(sess.active),
     multiMode: true,
-    mode: players.length >= 3 ? `Multi-Sala 2 vs 2 (${players.length} salas)` : `Multi-Sala (${players.length} salas)`,
+    mode: sess.format.startsWith('ffa') ? 'Todos contra todos' : sess.format.replace('v',' vs '),
+    freeForAll:sess.format.startsWith('ffa'),
     team1Total,
     team2Total,
     players,
@@ -2307,25 +2335,15 @@ function serializeMultiBattle(sess) {
   };
 }
 
-async function startMultiBattle(socket, cleanToken, rawUsers) {
+async function startMultiBattle(socket, cleanToken, rawUsers, format) {
+  const cleaned=lineup(rawUsers,format);
+  if(!cleaned) return socket.emit('tiktok:error',{message:'Revisa la modalidad y los usuarios. No repitas nombres.'});
+  if(!multiBattleSessions.has(cleanToken) && multiBattleSessions.size>=MAX_ACTIVE_ROOMS)
+    return socket.emit('tiktok:error',{message:'Límite de salas alcanzado'});
   socket.join(cleanToken);
   disconnectMultiBattle(cleanToken);
-
-  const cleaned = (Array.isArray(rawUsers) ? rawUsers : [])
-    .slice(0, 4)
-    .map((u, idx) => ({
-      slot: idx,
-      team: idx < 2 ? 1 : 2,
-      cleanUser: String(u || '').replace(/^@/, '').trim()
-    }))
-    .filter((x) => USERNAME_RE.test(x.cleanUser));
-
-  if (cleaned.length < 2) {
-    socket.emit('tiktok:error', { message: 'Escribe al menos 2 @usuarios válidos para conectar Multi-Sala.' });
-    return;
-  }
-
   const sess = {
+    format,
     active: true,
     hosts: cleaned.map((x) => ({
       slot: x.slot,
@@ -2347,7 +2365,7 @@ async function startMultiBattle(socket, cleanToken, rawUsers) {
   };
   multiBattleSessions.set(cleanToken, sess);
 
-  const emitMulti = () => io.to(cleanToken).emit('battle:multi_update', serializeMultiBattle(sess));
+  const emitMulti = () => sess.active && io.to(cleanToken).emit('battle:multi_update', serializeMultiBattle(sess));
   emitMulti();
 
   await Promise.all(sess.hosts.map(async (h) => {
@@ -2355,6 +2373,7 @@ async function startMultiBattle(socket, cleanToken, rawUsers) {
     if (process.env.EULER_API_KEY) options.signApiKey = process.env.EULER_API_KEY.trim();
     const conn = new TikTokLiveConnection(h.cleanUser, options);
     h.tiktok = conn;
+    conn.on('error',()=>{h.connected=false; h.statusText='Error de conexión';emitMulti()});
 
     conn.on(ControlEvent.CONNECTED, (st) => {
       h.connected = true;
@@ -2386,7 +2405,7 @@ async function startMultiBattle(socket, cleanToken, rawUsers) {
       const repeatCount = Math.max(1, Number(d.repeatCount || 1));
       const repeatEnd = Boolean(d.repeatEnd);
       const giftType = Number(d.giftDetails?.giftType ?? d.giftType ?? 0);
-      const groupId = safeId(d.groupId || d.common?.msgId || '');
+      const groupId = safeId(d.groupId || (giftType===1 ? '' : d.common?.msgId) || '');
       const streakKey = `${sender}:${giftId || giftName}:${groupId || 's'}`;
       const prevStreak = h.giftStreaks.get(streakKey);
       let deltaCount = repeatCount;
@@ -2424,6 +2443,7 @@ async function startMultiBattle(socket, cleanToken, rawUsers) {
 
     try {
       const st = await conn.connect();
+      if(!sess.active){conn.disconnect();return;}
       h.connected = true;
       h.statusText = 'EN VIVO';
       const rInfo = st?.roomInfo?.data || st?.roomInfo || conn.roomInfo?.data || conn.roomInfo;
@@ -2450,15 +2470,28 @@ async function startMultiBattle(socket, cleanToken, rawUsers) {
 
 io.on('connection', (socket) => {
   const ip = socket.handshake.address || 'unknown';
+  let intervalStart=Date.now(),eventCount=0;
 
+  socket.use(([event, data], next) => {
+    if(Date.now()-intervalStart>=10000){intervalStart=Date.now();eventCount=0}
+    if(++eventCount>150){socket.disconnect(true);return}
+    if (!data || typeof data.token !== 'string' || !TOKEN_RE.test(data.token)) return;
+    if(event==='room:join' && (!/^tp_[a-z0-9]{9,32}$/i.test(data.token) || (!socket.rooms.has(data.token) && socket.rooms.size>=4))) return;
+    if (event !== 'room:join' && !access.valid(socket.request))
+      return socket.emit('tiktok:error',{message:'Sesión vencida. Vuelve a entrar.'});
+    next();
+  });
   socket.on('room:join', ({ token }) => {
-    if (TOKEN_RE.test(String(token || ''))) socket.join(String(token));
+    if (TOKEN_RE.test(String(token || ''))) {
+      socket.join(String(token));
+      const sess=multiBattleSessions.get(token);
+      if(sess && access.valid(socket.request)) socket.emit('battle:multi_update',serializeMultiBattle(sess));
+    }
   });
 
   socket.on('room:resume', async ({ token, username, secret }) => {
     const cleanToken = TOKEN_RE.test(String(token || '')) ? String(token) : '';
     if (!cleanToken) return;
-    if (PANEL_SECRET && String(secret || '').trim() !== PANEL_SECRET) return;
 
     socket.join(cleanToken);
     const rs = roomStates.get(cleanToken);
@@ -2480,7 +2513,6 @@ io.on('connection', (socket) => {
   });
 
   socket.on('overlay:emit', ({ token, secret, payload }) => {
-    if (PANEL_SECRET && String(secret || '').trim() !== PANEL_SECRET) return;
     if (!TOKEN_RE.test(String(token || '')) || !payload) return;
     io.to(token).emit('overlay:event', payload);
   });
@@ -2488,9 +2520,6 @@ io.on('connection', (socket) => {
   socket.on('tiktok:connect', async ({ username, token, secret }) => {
     if (!allowRequest(ip, 25)) {
       return socket.emit('tiktok:error', { message: 'Límite de intentos alcanzado. Espera 1 minuto.' });
-    }
-    if (PANEL_SECRET && String(secret || '').trim() !== PANEL_SECRET) {
-      return socket.emit('tiktok:error', { message: 'Clave del panel (PANEL_SECRET) incorrecta.' });
     }
     const cleanUser = String(username || '').replace(/^@/, '').trim();
     const cleanToken = TOKEN_RE.test(String(token || '')) ? String(token) : 'tp_default';
@@ -2504,13 +2533,10 @@ io.on('connection', (socket) => {
   });
 
 
-  socket.on('battle:multi_connect', async ({ token, users, secret }) => {
+  socket.on('battle:multi_connect', async ({ token, users, format }) => {
     if (!allowRequest(ip, 15)) return socket.emit('tiktok:error', { message: 'Espera unos segundos antes de reconectar Multi-Sala.' });
-    if (PANEL_SECRET && String(secret || '').trim() !== PANEL_SECRET) {
-      return socket.emit('tiktok:error', { message: 'Clave del panel (PANEL_SECRET) incorrecta.' });
-    }
     const cleanToken = TOKEN_RE.test(String(token || '')) ? String(token) : 'tp_default';
-    await startMultiBattle(socket, cleanToken, users);
+    await startMultiBattle(socket, cleanToken, users,format).catch(()=>{disconnectMultiBattle(cleanToken);socket.emit('tiktok:error',{message:'Error al abrir las salas'});});
   });
 
   socket.on('battle:multi_reset_scores', ({ token }) => {
@@ -2534,9 +2560,6 @@ io.on('connection', (socket) => {
   socket.on('rival:connect', async ({ username, token, secret }) => {
     if (!allowRequest(ip, 25)) {
       return socket.emit('tiktok:rival_status', { connected: false, error: 'Demasiados intentos. Espera un momento.' });
-    }
-    if (PANEL_SECRET && String(secret || '').trim() !== PANEL_SECRET) {
-      return socket.emit('tiktok:rival_status', { connected: false, error: 'Clave PANEL_SECRET incorrecta.' });
     }
     const cleanUser = String(username || '').replace(/^@/, '').trim();
     const cleanToken = TOKEN_RE.test(String(token || '')) ? String(token) : 'tp_default';
@@ -2588,7 +2611,6 @@ io.on('connection', (socket) => {
   });
 
   socket.on('rival:disconnect', ({ token, secret }) => {
-    if (PANEL_SECRET && String(secret || '').trim() !== PANEL_SECRET) return;
     const cleanToken = String(token || '');
     if (TOKEN_RE.test(cleanToken)) {
       disconnectManualRival(cleanToken);
@@ -2597,7 +2619,6 @@ io.on('connection', (socket) => {
   });
 
   socket.on('tiktok:disconnect', ({ token, secret }) => {
-    if (PANEL_SECRET && String(secret || '').trim() !== PANEL_SECRET) return;
     const cleanToken = String(token || '');
     if (TOKEN_RE.test(cleanToken)) {
       disconnectRoom(cleanToken);
@@ -2608,6 +2629,6 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`TikPulse LIVE corriendo en http://0.0.0.0:${PORT} | EulerKey: ${Boolean(process.env.EULER_API_KEY)} | PanelSecret: ${Boolean(PANEL_SECRET)}`);
+server.listen(PORT, HOST, () => {
+  console.log(`TikShank LIVE corriendo en http://${HOST}:${PORT} | EulerKey: ${Boolean(process.env.EULER_API_KEY)} | PanelSecret: ${Boolean(PANEL_SECRET)}`);
 });
