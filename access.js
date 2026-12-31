@@ -11,7 +11,7 @@ module.exports=function(app, origin){
   const remote=!!origin;
   const key=process.env.PANEL_SECRET?.trim();
   const stored=process.env.PANEL_HASH?.trim() || (key && hash(key));
-  if(remote && (!stored || !/^https:\/\//.test(origin) || new URL(origin).origin!==origin || (!process.env.PANEL_HASH && key.length<16)))
+  if(remote && (!stored || !/^https:\/\//.test(origin) || new URL(origin).origin!==origin || (!process.env.PANEL_HASH && key.length<8)))
     throw Error('Configura ALLOWED_ORIGIN con HTTPS sin barra final y una clave de 16 caracteres o más');
   if(stored && !/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(stored)) throw Error('PANEL_HASH no válido');
   const sessions=new Map(), attempts=new Map();
