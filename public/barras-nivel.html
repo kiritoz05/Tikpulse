@@ -139,7 +139,7 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
 
       <section id="effects">
 <div class="fxRow"><strong>Tiempo y efectos</strong><label class="lv">Duración (s) <input id="levelDuration" type="number" min="1" max="30" step=".05" value="6.75"></label><label class="gf">Duración (s) <input id="giftDuration" type="number" min="1" max="30" step=".05" value="10.5"></label><label><input type="checkbox" id="fxEnter" checked> Entrada</label></div>
-<div class="fxRow lv"><label><input type="checkbox" id="fxFade"> Salida suave</label><label><input type="checkbox" id="fxOutlineLevel" checked> Borde</label><label><input type="checkbox" id="fxArrow" checked> Flecha</label><label><input type="checkbox" id="fxEdge" checked> Luz en bordes</label><label><input type="checkbox" id="fxSparks" checked> Chispas</label><label><input type="checkbox" id="fxGray" checked> Inicio gris</label><label><input type="checkbox" id="fxWhite" checked> Flash blanco</label><label><input type="checkbox" id="fxSize" checked> Expansión</label><label><input type="checkbox" id="fxHalo" > Halo circular</label></div>
+<div class="fxRow lv"><label id="ringSetting"><input type="checkbox" id="fxRing" checked> Argolla de suscriptor</label><label><input type="checkbox" id="fxFade"> Salida suave</label><label><input type="checkbox" id="fxOutlineLevel" checked> Borde</label><label><input type="checkbox" id="fxArrow" checked> Flecha</label><label><input type="checkbox" id="fxEdge" checked> Luz en bordes</label><label><input type="checkbox" id="fxSparks" checked> Chispas</label><label><input type="checkbox" id="fxGray" checked> Inicio gris</label><label><input type="checkbox" id="fxWhite" checked> Flash blanco</label><label><input type="checkbox" id="fxSize" checked> Expansión</label><label><input type="checkbox" id="fxHalo" > Halo circular</label></div>
 <div class="fxRow gf"><label><input type="checkbox" id="litGift" > Regalo iluminado</label><label><input type="checkbox" id="fxOutline" checked> Contorno</label><label><input type="checkbox" id="fxTag" checked> Etiqueta</label><label><input type="checkbox" id="fxTitle" checked> Animar etiqueta</label><label><input type="checkbox" id="fxWash" checked> Reflejo</label><label><input type="checkbox" id="fxCount" checked> Pulso del combo</label>
 <label>Color <input id="litColor" type="color" value="#7440df"></label><label>Opacidad (%) <input id="giftOpacity" type="number" min="1" max="100" value="86"></label>
 <label>Texto <input type="text" id="tagText" maxlength="36" value="Donador principal"></label>
@@ -201,7 +201,7 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
               <button type="button" id="typeMiembro" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white">
                 ❤️ Quiéreme
               </button>
-              <button type="button" id="subscriber">Suscriptor</button><button type="button" id="typeGift" >🎁 Regalo</button>
+              <button type="button" id="subscriber">Quiéreme · Suscriptor</button><button type="button" id="typeGift" >🎁 Regalo</button>
             </div>
           </div>
 
@@ -269,12 +269,12 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
             </div>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
-                <label for="truncateToggle" class="text-xs font-medium text-slate-300">Acortar nombre (...)</label>
+                <label for="truncateToggle" class="text-xs font-medium text-slate-300">Limitar caracteres del nombre</label>
                 <input id="truncateToggle" checked type="checkbox" class="w-4 h-4 rounded accent-sky-400 cursor-pointer" />
               </div>
               <div class="flex items-center gap-2">
-                <input id="truncateLen" type="range" min="6" max="24" value="14" class="w-full h-2 bg-slate-800 rounded-lg opacity-40" />
-                <span id="truncateVal" class="text-xs text-slate-400 w-7 text-right">14</span>
+                <input id="truncateLen" type="range" min="1" max="60" value="14" style="flex:1;min-width:0;accent-color:#38bdf8" />
+                <input id="truncateVal" type="number" min="1" max="60" value="14" aria-label="Máximo de caracteres" style="width:68px;color:white;background:#232a41;border-radius:8px;padding:6px">
               </div>
             </div>
           </div>
@@ -492,12 +492,12 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
           return { start: '#382CA1', end: '#392BA0', border: '#7770D0', badgeStyle: 'diamondGold35', oversize: true };
         }
         if (level <= 44) {
-          return { start: '#9F45BE', end: '#A951BF', border: '#E1ABEF', badgeStyle: 'hex40', oversize: true };
+          return { start: '#382CA1', end: '#392BA0', border: '#7770D0', badgeStyle: 'hex40', oversize: true };
         }
         if (level <= 49) {
-          return { start: '#9F45BE', end: '#A951BF', border: '#E1ABEF', badgeStyle: 'icosa45', oversize: true };
+          return { start: '#382CA1', end: '#392BA0', border: '#7770D0', badgeStyle: 'icosa45', oversize: true };
         }
-        return { start: '#9F45BE', end: '#A951BF', border: '#E1ABEF', badgeStyle: 'icosa50', oversize: true };
+        return { start: '#382CA1', end: '#392BA0', border: '#7770D0', badgeStyle: 'icosa50', oversize: true };
       } else {
         if (level <= 19) {
           return { start: '#7F3F23', end: '#7F3F23', border: '#D76E50', badgeStyle: 'heart10', oversize: false };
@@ -506,7 +506,7 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
           return { start: '#7F3A1F', end: '#7F3A1F', border: '#CA614B', badgeStyle: 'heart20', oversize: false };
         }
         if (level <= 39) {
-          return { start: '#852A1C', end: '#781B17', border: '#D26450', badgeStyle: 'heart30', oversize: true };
+          return { start: '#852B14', end: '#792314', border: '#D7744A', badgeStyle: 'heart30', oversize: true };
         }
         if (level <= 49) {
           return { start: '#721A1F', end: '#66121A', border: '#D57376', badgeStyle: 'heart40', oversize: true };
@@ -1140,18 +1140,71 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
         return frame;
       }
       if(!high&&!edge)return frame;
-      frame.edgeOnly=edge;
-      frame.streamPos=ramp(.35,1.58);
-      frame.streamAlpha=ramp(.3,.51)*(1-ramp(1.48,1.94));
-      if(edge){frame.phaseLabel=nt<1.95?'Luz en el borde':'Lectura';return frame}
-      frame.badgeAlpha=fx('fxEnter')?ramp(.25,.44):1;
-      frame.badgeMode=nt<2.03&&fx('fxGray')?'gray':nt>=2.03&&nt<2.53&&fx('fxWhite')?'white':'color';
-      if(fx('fxSize'))frame.badgeScale=1+.42*easeInOutSine(ramp(1.46,1.95))-.70*easeOutCubic(ramp(2.4,2.68))+.28*easeInOutSine(ramp(2.68,3));
-      if(fx('fxWhite'))frame.badgeFlashAlpha=nt<2.03?ramp(1.76,2.03):1-ramp(2.53,2.96);
-      frame.halo=fx('fxHalo')?ramp(2.35,2.82)*(1-ramp(3.5,4.25)):0;
-      if(nt>=4.02&&nt<4.59)frame.sheenPos=ramp(4.02,4.59);
-      frame.phaseLabel=nt<.4?'Entrada':nt<1.5?'Chispas':nt<2.03?'Expansión':nt<2.98?'Destello':nt>6.45?'Salida':'Lectura';
+      if(edge){
+        // One thin highlight travels clockwise around the outline.
+        frame.edgeOnly=true;
+        frame.rimPhase=((nt-.27)/2.52)%1;
+        frame.phaseLabel=nt<.27?'Entrada':'Reflejo fino';
+        return frame;
+      }
+      const sub=state.type==='suscriptor',donor=state.type==='donador';
+      frame.badgeAlpha=fx('fxEnter')?ramp(.21,.4):1;
+      const whiteStart=sub?1.25:donor?2.05:1.74;
+      const whiteEnd=sub?2.23:donor?2.51:2.21;
+      const swell=ramp(whiteStart-.48,whiteStart);
+      const shrink=ramp(whiteEnd-.12,whiteEnd+.22);
+      if(fx('fxSize')){
+        const peak=sub ? .23 : donor ? .39 : .48;
+        const dip=sub ? .08 : .25;
+        frame.badgeScale=1+peak*easeInOutSine(swell)-(peak+dip)*easeInOutSine(shrink)+dip*easeOutCubic(ramp(whiteEnd+.22,whiteEnd+.45));
+      }
+      if(!sub){
+        frame.streamPos=ramp(.35,whiteStart-.22);
+        frame.streamAlpha=ramp(.31,.45)*(1-ramp(whiteStart-.28,whiteStart));
+        if(fx('fxGray')&&nt<whiteStart)frame.badgeMode='gray';
+      }
+      if(fx('fxWhite')){
+        if(nt>=whiteStart&&nt<whiteEnd)frame.badgeMode='white';
+        frame.badgeFlashAlpha=nt<whiteStart?ramp(whiteStart-.17,whiteStart):1-ramp(whiteEnd,whiteEnd+.23);
+      }
+      frame.ring=sub?easeOutCubic(ramp(whiteEnd-.04,whiteEnd+.35)):0;
+      frame.halo=fx('fxHalo')?ramp(whiteEnd,whiteEnd+.3)*(1-ramp(whiteEnd+1,whiteEnd+1.8)):0;
+      const shine=sub?2.86:donor?4.05:3.27;
+      if(nt>=shine&&nt<=shine+.75)frame.sheenPos=ramp(shine,shine+.75);
+      if(sub&&fx('fxRing')&&fx('fxSparks'))frame.starAlpha=ramp(3.7,3.89)*(1-ramp(4.45,4.88));
+      frame.phaseLabel=nt<.4?'Entrada':nt<whiteStart-.48?(sub?'Corazón':'Chispas'):nt<whiteStart?'Expansión':nt<whiteEnd?'Destello':sub&&nt<whiteEnd+.45?'Argolla':frame.sheenPos>=0?'Reflejo':'Lectura';
       return frame;
+    }
+    function drawRim31(ctx,x,y,w,h,phase){
+      if(phase<0||!fx('fxEdge')||!fx('fxOutlineLevel'))return;
+      const r=h/2-1,straight=w-h,total=2*straight+2*Math.PI*r;
+      ctx.save();
+      drawRoundedPill(ctx,x+1,y+1,w-2,h-2);
+      ctx.lineCap='round';
+      // Overlay three short dashes on the same stroke, never across the text.
+      for(const [len,alpha] of [[.14,.19],[.085,.29],[.043,.54]]){
+        ctx.lineWidth=1.75;
+        ctx.strokeStyle='rgba(236,230,255,'+alpha+')';
+        ctx.setLineDash([total*len,total*(1-len)]);
+        ctx.lineDashOffset=total*(len/2-phase);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function subscriptionRing(ctx,size,amount,front){
+      if(!fx('fxRing')||amount<=0)return;
+      ctx.save();
+      ctx.globalAlpha*=amount;
+      ctx.rotate(-.28);
+      ctx.scale(.78+.22*amount,.78+.22*amount);
+      const r=size*.65;
+      const grad=ctx.createLinearGradient(-r,0,r,0);
+      grad.addColorStop(0,'#ffdf85');grad.addColorStop(.32,'#fff7d6');
+      grad.addColorStop(.7,'#ffcf79');grad.addColorStop(1,'#fff9ef');
+      ctx.beginPath();
+      ctx.ellipse(0,size*.055,r,size*.125,0,front?0:Math.PI,front?Math.PI:2*Math.PI);
+      ctx.lineWidth=Math.max(1.8,size*.045);
+      ctx.strokeStyle=grad;ctx.stroke();ctx.restore();
     }
     function drawBadgeWithEffect(ctx, badgeSize, badgeStyle, anim) {
       if (!anim || anim.badgeMode === 'color') {
@@ -1214,9 +1267,9 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
 
     function measureBarLayout(ctx) {
       const pillH = 60;
-      const padV = 41;
+      const padV = 48;
       const padH = 26;
-      const fontSize = 31;
+      const fontSize = state.type==='donador'?32:31;
       const fontSpec = `500 ${fontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
 
       let displayUser = getFormattedUsername().replace(/\s+/g,' ');
@@ -1226,9 +1279,9 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
       ctx.font = fontSpec;
       const tail=' '+[phrase,state.level].filter(Boolean).join(' ');
       const tailW=ctx.measureText(tail).width;
-      const nameFont=fontSpec;
+      const nameFont=state.type==='donador'?fontSpec:'italic 600 31px Arial, sans-serif';
       ctx.font=nameFont;
-      if(state.truncate)displayUser=shorten(ctx,displayUser,state.type==='donador'?(state.level>=40?115:187):184);
+
       const nameW=ctx.measureText(displayUser).width;
       const textWidth=Math.ceil(nameW+tailW);
 
@@ -1237,11 +1290,11 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
       const arrowGap = fx('fxArrow')?14:0;
       const badgeGap = state.showBadge ? 14 : 0;
       const badgeSize=state.oversizeBadge?(state.type==='donador'?87:94):(state.type==='donador'?35:40);
-      const badgeSpace = state.showBadge ? (state.oversizeBadge ? 69 : 44) : 0;
+      const badgeSpace = state.showBadge ? (state.oversizeBadge ? 72 : 40) : 0;
       const rightPadding = state.showBadge ? (state.oversizeBadge ? 18 : 20) : 26;
 
       const pillW = Math.max(320, leftPadding + arrowWidth + arrowGap + textWidth + badgeGap + badgeSpace + rightPadding);
-      const totalW = Math.ceil(pillW + padH * 2 + (state.showBadge && state.oversizeBadge ? 42 : 8));
+      const totalW = Math.ceil(pillW + padH * 2 + (state.showBadge && state.oversizeBadge ? 61 : 12));
       const totalH = Math.ceil(pillH + padV * 2);
 
       return { displayUser,tail,nameW,nameFont,pillH, padV, padH, fontSpec, fullText, leftPadding, arrowWidth, arrowGap, badgeSize, rightPadding, pillW, totalW, totalH };
@@ -1250,6 +1303,7 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
     let customIcon=null,profile=null;
     const byId=id=>document.getElementById(id);
     function hint(){
+      byId('ringSetting').style.display=state.type==='suscriptor'&&state.level>=30?'flex':'none';
       byId('tierHint').textContent=({entry:'Solo entrada · Sin efectos en la insignia',rim:'Luz en los bordes · Insignia fija',full:'Insignia animada · Halo opcional',gift:fx('litGift')?'Galería iluminada · Puedes editar la etiqueta':'Regalo normal · Activa Regalo iluminado para mostrar la etiqueta'})[tier()];
     }
     byId('effects').addEventListener('change',e=>{
@@ -1463,7 +1517,7 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
       ctx.fillRect(pillX, pillY, L.pillW, L.pillH * 0.55);
 
       if (isAnimated && anim.sheenPos >= 0 && state.showGlint) {
-        const sweepX = pillX + L.pillW * 0.25 + anim.sheenPos * (L.pillW * 0.85);
+        const sweepX = pillX - 42 + anim.sheenPos * (L.pillW + 84);
         const swGrad = ctx.createLinearGradient(sweepX - 65, pillY, sweepX + 65, pillY + L.pillH);
         swGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
         swGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.44)');
@@ -1482,8 +1536,9 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
       // 3. Outer bright rim stroke
       drawRoundedPill(ctx, pillX + 1, pillY + 1, L.pillW - 2, L.pillH - 2);
       ctx.strokeStyle=hexToRgba(state.colorBorder,alpha);
-      ctx.lineWidth=state.level>=40?2.2:2;
+      ctx.lineWidth=state.type==='donador'?2:2.2;
       if(fx('fxOutlineLevel'))ctx.stroke();
+      if(anim?.edgeOnly)drawRim31(ctx,pillX,pillY,L.pillW,L.pillH,anim.rimPhase);
 
       const arrowCx = pillX + L.leftPadding + L.arrowWidth / 2;
       if(fx('fxArrow'))drawLeftArrow(ctx, arrowCx, centerY, 26);
@@ -1579,11 +1634,20 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
           }
           ctx.scale(anim.badgeScale, anim.badgeScale);
         }
-        drawBadgeWithEffect(ctx, L.badgeSize, palette.badgeStyle, anim);
+        const isSub=state.type==='suscriptor'&&state.level>=30;
+        const ring=isSub?(anim?.ring??1):0;
+        subscriptionRing(ctx,L.badgeSize,ring,false);
+        if(state.type==='suscriptor'&&state.level<30&&fx('fxOutlineLevel')){
+          ctx.save();ctx.filter='brightness(0) invert(94%) sepia(45%)';
+          for(const [dx,dy] of [[-1.3,0],[1.3,0],[0,-1.3],[0,1.3]])drawBadge(ctx,dx,dy,L.badgeSize,palette.badgeStyle);
+          ctx.restore();
+        }
+        drawBadgeWithEffect(ctx,L.badgeSize,palette.badgeStyle,anim);
+        subscriptionRing(ctx,L.badgeSize,ring,true);
         ctx.restore();
 
         if (isAnimated && anim.starAlpha > 0.02) {
-          drawFourPointStar(ctx, badgeCx - L.badgeSize * 0.14, centerY - L.badgeSize * 0.18, 12, anim.starAlpha, '#FFFFFF');
+          drawFourPointStar(ctx, badgeCx - L.badgeSize * 0.45, centerY - L.badgeSize * 0.08, 12, anim.starAlpha, '#FFFFFF');
         }
       }
 
@@ -1638,7 +1702,7 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
 
       if (state.autoColor) {
         const pal = getAutoPalette(state.type, state.level);
-        state.opacity=state.type==='donador'&&lvl>=40?70:96;
+        state.opacity=96;
         el.opacityRange.value=state.opacity;el.opacityVal.textContent=state.opacity+'%';
         state.colorStart = pal.start;
         state.colorEnd = pal.end;
@@ -1796,14 +1860,19 @@ body:not(.giftMode) #effects .gf,body.giftMode #effects .lv{display:none}
 
     el.truncateToggle.addEventListener('change', (e) => {
       state.truncate = e.target.checked;
-      el.truncateLen.disabled = !state.truncate;
+      el.truncateLen.disabled = el.truncateVal.disabled = !state.truncate;
       el.truncateLen.classList.toggle('opacity-40', !state.truncate);
       renderBar(el.canvas, state.scale);
     });
 
+    el.truncateVal.onchange=()=>{
+      state.truncateLen=Math.max(1,Math.min(60,Math.round(Number(el.truncateVal.value)||1)));
+      el.truncateLen.value=el.truncateVal.value=String(state.truncateLen);
+      renderBar(el.canvas,state.scale);
+    };
     el.truncateLen.addEventListener('input', (e) => {
       state.truncateLen = Number(e.target.value);
-      el.truncateVal.textContent = String(state.truncateLen);
+      el.truncateVal.value = String(state.truncateLen);
       renderBar(el.canvas, state.scale);
     });
 
