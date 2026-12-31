@@ -776,9 +776,55 @@ const roomStates = new Map();
 const giftLimit=32*1024*1024;
 const clipTTL=30*60*1000;
 let clipJobs=0;
+function liveCatalog(rs,raw){
+  const data=raw?.data?.gifts??raw?.gifts??raw?.data??raw;
+  const map=new Map();
+  for(const g of Array.isArray(data)?data:[]){
+    if(!g?.name)continue;
+    const id=String(g.id??g.giftId??g.gift_id??''),name=String(g.name);
+    const key=id||name,coins=Number(g.diamond_count??g.diamondCount??0);
+    const img=giftArt(g.image,g.icon,g.giftImage,g.gift_image,g.imageUrl,g.image_url)||map.get(key)?.img||'';
+    if(id&&coins)rs.giftPriceById.set(id,coins);
+    if(coins)rs.giftPriceByName.set(name.toLowerCase(),coins);
+    map.set(key,{id,name,coins,img});
+  }
+  return [...map.values()];
+}
+async function loadCatalog(token,rs,conn){
+  if(rs.loadingCatalog)return rs.loadingCatalog;
+  rs.loadingCatalog=(async()=>{
+    let gifts=[];
+    try{gifts=liveCatalog(rs,await conn.fetchAvailableGifts())}catch{}
+    if(activeConnections.get(token)!==conn||!rs.connected)return [];
+    if(!gifts.length)gifts=liveCatalog(rs,conn.availableGifts);
+    if(!gifts.length)return rs.giftsCatalog;
+    const incoming=new Map(gifts.map(g=>[g.id||g.name,g]));
+    for(const seen of rs.giftsCatalog){
+      const match=incoming.get(seen.id||seen.name);
+      if(match&&!match.img)match.img=seen.img;
+      if(!match&&seen.fromEvent)gifts.push(seen);
+    }
+    rs.giftsCatalog=gifts;
+    io.to(token).emit('tiktok:gifts_catalog',gifts);
+    return gifts;
+  })();
+  try{return await rs.loadingCatalog}finally{delete rs.loadingCatalog}
+}
+app.post('/api/bar-catalog',async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  const token=String(req.body?.token||''),rs=roomStates.get(token),conn=activeConnections.get(token);
+  if(!conn||!rs?.connected)return res.status(409).json([]);
+  if(!allowRequest('catalog:'+req.ip,30))return res.status(429).json([]);
+  try{
+    if(req.body.refresh===true&&Date.now()-(rs.lastBarRefresh||0)>10000){
+      rs.lastBarRefresh=Date.now();return res.json(await loadCatalog(token,rs,conn))
+    }
+    res.json(rs.giftsCatalog);
+  }catch{res.status(503).json([])}
+});
 function giftArt(...sources){
   for(const src of sources){
-    const urls=typeof src==='string'?[src]:src?.urlList||src?.url_list||[];
+    const urls=Array.isArray(src)?src:typeof src==='string'?[src]:src?.urlList||src?.url_list||[];
     if(!Array.isArray(urls))continue;
     for(const link of urls.slice(0,5)){
       if(typeof link!=='string'||link.length>4096)continue;
@@ -1906,7 +1952,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
 
   console.log(`[TikShank] Conectando a @${cleanUser}`);
   const tiktok = new TikTokLiveConnection(cleanUser, options);
-  activeConnections.set(cleanToken, tiktok);
+  rs.giftsCatalog=[];delete rs.loadingCatalog;activeConnections.set(cleanToken, tiktok);
   const emitToRoom = (ev, data) => io.to(cleanToken).emit(ev, data);
 
   tiktok.on(ControlEvent.CONNECTED, (st) => {
@@ -2108,8 +2154,16 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     noteClip(rs,d,giftName,giftId,unitCoins);
     const giftIcon=giftArt(d.gift?.image,d.gift?.icon,d.giftDetails?.giftImage,d.extendedGiftInfo?.image,
       rs.giftsCatalog?.find(g=>String(g.id)===giftId)?.img);
+    if(giftIcon&&giftName&&giftName!=='Regalo'){
+      const previous=rs.giftsCatalog.find(g=>giftId&&giftId!=='0'?g.id===giftId:g.name===giftName);
+      if(!previous||!previous.img){
+        if(previous)previous.img=giftIcon;
+        else rs.giftsCatalog.push({id:giftId,name:giftName,coins:unitCoins,img:giftIcon,fromEvent:true});
+        emitToRoom('tiktok:gifts_catalog',rs.giftsCatalog);
+      }
+    }
     const nickname=String(d.user?.nickname||d.user?.nickName||user).slice(0,100);
-    const comboKey=giftType===1 && groupId && groupId!=='0'?streakKey:'';
+    const comboKey=giftType===1?streakKey:'';
     const avatar=giftArt(d.user?.avatarThumb,d.user?.avatarMedium,d.user?.avatarLarger,d.user?.profilePictureUrl,d.profilePictureUrl,d.user?.avatar_thumb);
     emitToRoom('tiktok:gift',{...barPerson(d),user,nickname,avatar,giftName,giftId,giftIcon,comboKey,coins:unitCoins,repeatCount,repeatEnd,giftType});
   });
@@ -2359,24 +2413,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     emitToRoom('tiktok:stats_sync', serializeRoomStats(rs));
     emitToRoom('tiktok:battle_update', serializeBattle(rs));
 
-    try {
-      const rawGifts = await tiktok.fetchAvailableGifts();
-      const catalog = (Array.isArray(rawGifts) ? rawGifts : []).map((g) => {
-        const coins = Number(g.diamond_count || 1);
-        if (g.id) rs.giftPriceById.set(safeId(g.id), coins);
-        if (g.name) rs.giftPriceByName.set(String(g.name).toLowerCase(), coins);
-        return {
-          id: g.id,
-          name: g.name,
-          coins,
-          img: giftArt(g.image,g.icon)
-        };
-      });
-      if (catalog.length) {
-        rs.giftsCatalog = catalog;
-        emitToRoom('tiktok:gifts_catalog', catalog);
-      }
-    } catch (_) {}
+    await loadCatalog(cleanToken,rs,tiktok).catch(()=>{});
   } catch (err) {
     const rawMsg = err?.message || String(err || '');
     console.error(`[TikShank] Falló conexión a @${cleanUser}:`, rawMsg);

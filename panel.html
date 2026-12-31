@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikShank 2.7 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 2.8 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
 <link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -927,72 +927,6 @@
       }
 
       // Rich TikTok LIVE Gifts Catalog (60+ real TikTok gifts, with verified official TikTok CDN images + crisp fallback icons; auto-extended to 100+ live gifts when connected via Render!)
-      const GIFTS_CATALOG = [
-        { name: 'Rose', coins: 1, emoji: '🌹', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp' },
-        { name: 'TikTok', coins: 1, emoji: '🎵', img: '' },
-        { name: 'GG', coins: 1, emoji: '🎮', img: '' },
-        { name: 'Ice Cream Cone', coins: 1, emoji: '🍦', img: '' },
-        { name: 'Weights', coins: 1, emoji: '🏋️', img: '' },
-        { name: 'Heart Me', coins: 1, emoji: '🩷', img: '' },
-        { name: 'Glow Stick', coins: 1, emoji: '✨', img: '' },
-        { name: 'Tennis', coins: 1, emoji: '🎾', img: '' },
-        { name: 'Football', coins: 1, emoji: '⚽', img: '' },
-        { name: 'Finger Heart', coins: 5, emoji: '🫰', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a4c4dc437fd3a6632aba149769491f49.png~tplv-obj.webp' },
-        { name: 'Chili', coins: 5, emoji: '🌶️', img: '' },
-        { name: 'Mic', coins: 5, emoji: '🎤', img: '' },
-        { name: 'Panda', coins: 5, emoji: '🐼', img: '' },
-        { name: 'Rosa', coins: 10, emoji: '🌷', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eb77ead5c3abb6da6034d3cf6cfeb438~tplv-obj.webp' },
-        { name: 'Friendship Necklace', coins: 10, emoji: '📿', img: '' },
-        { name: 'Tiny Diny', coins: 10, emoji: '🦕', img: '' },
-        { name: 'Perfume', coins: 20, emoji: '🧴', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/20b8f61246c7b6032777bb81bf4ee055~tplv-obj.webp' },
-        { name: 'S Flowers', coins: 20, emoji: '💐', img: '' },
-        { name: 'Doughnut', coins: 30, emoji: '🍩', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4e7ad6bdf0a1d860c538f38026d4e812~tplv-obj.webp' },
-        { name: 'Butterfly', coins: 88, emoji: '🦋', img: '' },
-        { name: 'Paper Crane', coins: 99, emoji: '🕊️', img: '' },
-        { name: 'Hat and Mustache', coins: 99, emoji: '🎩', img: '' },
-        { name: 'Cap', coins: 99, emoji: '🧢', img: '' },
-        { name: 'Star', coins: 99, emoji: '⭐', img: '' },
-        { name: 'Hand Hearts', coins: 100, emoji: '🫶', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6cd022271dc4669d182cad856384870f~tplv-obj.webp' },
-        { name: 'Confetti', coins: 100, emoji: '🎉', img: '' },
-        { name: 'Bear Love', coins: 100, emoji: '🧸', img: '' },
-        { name: 'Marvelous Confetti', coins: 100, emoji: '🎊', img: '' },
-        { name: 'Hearts', coins: 199, emoji: '💕', img: '' },
-        { name: 'Sunglasses', coins: 199, emoji: '🕶️', img: 'https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/08af67ab13a8053269bf539fd27f3873.png~tplv-obj.webp' },
-        { name: 'Garland Headpiece', coins: 199, emoji: '🌸', img: '' },
-        { name: 'Gold Medal', coins: 200, emoji: '🥇', img: '' },
-        { name: 'Boxing Gloves', coins: 299, emoji: '🥊', img: '' },
-        { name: 'Corgi', coins: 299, emoji: '🐶', img: '' },
-        { name: 'Rock n Roll', coins: 299, emoji: '🎸', img: '' },
-        { name: 'Naughty Chicken', coins: 299, emoji: '🐔', img: '' },
-        { name: 'Cake Slice', coins: 300, emoji: '🍰', img: '' },
-        { name: 'Coral', coins: 499, emoji: '🪸', img: '' },
-        { name: 'Money Gun', coins: 500, emoji: '💵', img: '' },
-        { name: 'Baby Chicks', coins: 500, emoji: '🐥', img: 'https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f1b0b043890f33ba610f2b30fffad49f.png~tplv-obj.webp' },
-        { name: 'Gem Gun', coins: 500, emoji: '💎', img: '' },
-        { name: 'Swan', coins: 699, emoji: '🦢', img: '' },
-        { name: 'Train', coins: 899, emoji: '🚂', img: '' },
-        { name: 'Galaxy', coins: 1000, emoji: '🌌', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/79a02148079526539f7599150da9fd28.png~tplv-obj.webp' },
-        { name: 'Fireworks', coins: 1088, emoji: '🎆', img: '' },
-        { name: 'Diamond Tree', coins: 1088, emoji: '🌳', img: '' },
-        { name: 'Garland', coins: 1500, emoji: '💐', img: '' },
-        { name: 'Greeting Card', coins: 1500, emoji: '💌', img: '' },
-        { name: 'Whale Diving', coins: 2150, emoji: '🐳', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/46fa70966d8e931497f5289060f9a794~tplv-obj.webp' },
-        { name: 'Motorcycle', coins: 2988, emoji: '🏍️', img: '' },
-        { name: 'Meteor Shower', coins: 3000, emoji: '☄️', img: '' },
-        { name: 'Private Jet', coins: 4888, emoji: '✈️', img: '' },
-        { name: 'Unicorn Fantasy', coins: 5000, emoji: '🦄', img: '' },
-        { name: 'Sports Car', coins: 7000, emoji: '🏎️', img: '' },
-        { name: 'Interstellar', coins: 10000, emoji: '🚀', img: '' },
-        { name: 'Falcon', coins: 10999, emoji: '🦅', img: '' },
-        { name: 'Planet', coins: 15000, emoji: '🪐', img: '' },
-        { name: 'Castle Fantasy', coins: 20000, emoji: '🏰', img: '' },
-        { name: 'Phoenix', coins: 25999, emoji: '🔥', img: '' },
-        { name: 'Dragon', coins: 26999, emoji: '🐉', img: '' },
-        { name: 'Lion', coins: 29999, emoji: '🦁', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4fb89af2082a290b37d704e20f4fe729~tplv-obj.webp' },
-        { name: 'TikTok Stars', coins: 39999, emoji: '🌟', img: '' },
-        { name: 'TikTok Universe', coins: 44999, emoji: '🌌', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8f471afbcebfda3841a6cc515e381f58~tplv-obj.webp' }
-      ];
-
       const TAB_TITLES = {
         dashboard: '⚡ Dashboard',
         acciones: '🎁 Regalos y Alertas',
@@ -1032,7 +966,7 @@
         activeTab: 'dashboard',
         accView: 'catalog',
         actionFilter: 'all',
-        gifts: [...GIFTS_CATALOG],
+        gifts: [],
         username: 'tu_usuario',
         connected: true,
         wakeLockObj: null,
@@ -1577,6 +1511,7 @@
         });
 
         grid.innerHTML = '';
+        if(!state.gifts.length)grid.textContent='Conecta un LIVE para ver sus regalos.';
         filtered.forEach((g) => {
           const configured = state.actions.find((a) => a.type === 'gift' && a.giftName === g.name);
           const card = document.createElement('div');
@@ -1819,6 +1754,7 @@
       function fireGift(giftName = 'Rose', repeatCount = 1) {
         const user = sampleUsers[Math.floor(Math.random() * sampleUsers.length)];
         const gObj = state.gifts.find((g) => g.name === giftName) || state.gifts[0];
+        if(!gObj)return toast("Conecta un LIVE para cargar los regalos");
         const total = Math.max(1, gObj.coins) * repeatCount;
         state.diamonds += total;
         state.pkPlayers[0].score += total * state.pkBoost;
@@ -1931,7 +1867,7 @@
         document.getElementById('actionModalTitle').textContent = editObj ? 'Editar Alerta' : (prefillGiftName ? `Música para ${prefillGiftName}` : 'Nueva Alerta con Música');
         document.getElementById('actEditId').value = editObj ? editObj.id : '';
         document.getElementById('actType').value = editObj ? editObj.type : 'gift';
-        const gName = editObj && editObj.giftName ? editObj.giftName : (prefillGiftName || 'Rose');
+        const gName = editObj && editObj.giftName ? editObj.giftName : (prefillGiftName || state.gifts[0]?.name || 'Cualquier regalo');
         document.getElementById('actGiftSelect').value = gName;
         updateModalGiftThumb(gName);
         document.getElementById('actKeywordInput').value = editObj ? (editObj.keyword || '') : '';
@@ -1956,18 +1892,18 @@
 
       // Expose hook for real Socket.IO backend (Render) to load 100+ live TikTok gifts & real-time PK scores
       window.__tikpulseApplyLiveGifts = function (liveGifts) {
-        if (!Array.isArray(liveGifts) || !liveGifts.length) return;
+        if (!Array.isArray(liveGifts)) return;
         state.gifts = liveGifts.map((g) => ({
           name: String(g.name || 'Regalo'),
           coins: Number(g.coins || g.diamond_count || 1),
           emoji: '🎁',
           img: String(g.img || '')
         }));
-        window.liveBarGifts=state.gifts.filter(g=>g.img);
+        window.liveBarGifts=state.gifts;
         document.getElementById('barrasNivelFrame')?.contentWindow?.postMessage({type:'catalogChanged'},location.origin);
         populateGiftSelect();
         renderVisualGiftGrid();
-        toast(`Catálogo en vivo cargado: ${state.gifts.length} regalos de TikTok`);
+        if(liveGifts.length)toast(`Catálogo en vivo cargado: ${state.gifts.length} regalos de TikTok`);
       };
       function formatShortNum(n) {
         const v = Number(n || 0);
@@ -3287,6 +3223,8 @@
 
       socket.on('tiktok:status', (d) => {
         liveConnected = Boolean(d && d.connected);
+        if(!liveConnected||window.barRoom!==d?.roomId)window.__tikpulseApplyLiveGifts?.([]);
+        window.barRoom=d?.roomId;
         if(d?.streamEnded)localStorage.removeItem('tikpulse_live_user');
         if (liveConnected && d.username) localStorage.setItem('tikpulse_live_user', String(d.username).replace(/^@/, ''));
         showBanner(liveConnected ? `✅ Conectado EN VIVO a ${d.username}` : `Desconectado de ${d.username || ''}`, liveConnected);
