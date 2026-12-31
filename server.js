@@ -740,6 +740,20 @@ const roomStates = new Map();
 const giftLimit=32*1024*1024;
 const clipTTL=30*60*1000;
 let clipJobs=0;
+function giftArt(...sources){
+  for(const src of sources){
+    const urls=typeof src==='string'?[src]:src?.urlList||src?.url_list||[];
+    if(!Array.isArray(urls))continue;
+    for(const link of urls.slice(0,5)){
+      if(typeof link!=='string'||link.length>4096)continue;
+      try{
+        const url=new URL(link);
+        if(url.protocol==='https:'&&!url.username&&!url.password&&!url.port&&/(^|[.])(tiktokcdn[.]com|tiktokcdn-us[.]com|tiktokcdn-eu[.]com|tiktok[.]com|byteimg[.]com|ibytedtos[.]com|muscdn[.]com|byteoversea[.]com)$/i.test(url.hostname))return url.href;
+      }catch{}
+    }
+  }
+  return '';
+}
 function clipLinks(event){
   const sources=new Map();
   const list=v=>Array.isArray(v)?v.slice(0,12):[];
@@ -1756,7 +1770,7 @@ function ensureAutoCoHostListeners(rs, emitToRoom) {
 
       const repeatCount = Math.max(1, Number(d.repeatCount || 1));
       const repeatEnd = Boolean(d.repeatEnd);
-      const giftType = Number(d.giftDetails?.giftType ?? d.giftType ?? 0);
+      const giftType = Number(d.giftDetails?.giftType ?? d.gift?.type ?? d.giftType ?? 0);
       const groupId = safeId(d.groupId || (giftType===1 ? '' : d.common?.msgId) || '');
       const streakKey = `${sender}:${giftId || giftName}:${groupId || 's'}`;
       const prevStreak = giftStreaks.get(streakKey);
@@ -1985,7 +1999,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
 
     const repeatCount = Math.max(1, Number(d.repeatCount || 1));
     const repeatEnd = Boolean(d.repeatEnd);
-    const giftType = Number(d.giftDetails?.giftType ?? d.giftType ?? 0);
+    const giftType = Number(d.giftDetails?.giftType ?? d.gift?.type ?? d.giftType ?? 0);
     const groupId = safeId(d.groupId || (giftType===1 ? '' : d.common?.msgId) || '');
 
     // Real-time delta coin tracker: counts every coin IMMEDIATELY without double-counting combos!
@@ -2056,7 +2070,11 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     }
 
     noteClip(rs,d,giftName,giftId,unitCoins);
-    emitToRoom('tiktok:gift', { user, giftName, coins: unitCoins, repeatCount, repeatEnd, giftType });
+    const giftIcon=giftArt(d.gift?.image,d.gift?.icon,d.giftDetails?.giftImage,d.extendedGiftInfo?.image,
+      rs.giftsCatalog?.find(g=>String(g.id)===giftId)?.img);
+    const nickname=String(d.user?.nickname||d.user?.nickName||user).slice(0,100);
+    const comboKey=giftType===1 && groupId && groupId!=='0'?streakKey:'';
+    emitToRoom('tiktok:gift',{user,nickname,giftName,giftId,giftIcon,comboKey,coins:unitCoins,repeatCount,repeatEnd,giftType});
   });
 
   tiktok.on(WebcastEvent.LIKE, (d) => {
@@ -2314,7 +2332,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
           id: g.id,
           name: g.name,
           coins,
-          img: g.image?.url_list?.[0] || ''
+          img: giftArt(g.image,g.icon)
         };
       });
       if (catalog.length) {
