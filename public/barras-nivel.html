@@ -151,6 +151,11 @@ body.recording button,body.recording input,body.recording select{pointer-events:
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
             <span id="exportWebmLabel">Exportar WebM transparente</span>
           </button>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:white;font-size:13px">
+            <label>Croma <input id="chroma" type="color" value="#00ff00" style="width:48px;height:32px;vertical-align:middle"></label>
+            <label><input type="checkbox" id="previewKey"> Ver fondo</label>
+            <button type="button" id="exportMp4" style="background:#116549;padding:10px 14px;border-radius:12px;font-weight:600">Descargar MP4 con croma</button>
+          </div>
           <button type="button" id="animateBtn" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 transition">
             <svg class="w-4 h-4 text-amber-400" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             <span id="animateBtnLabel">Probar animación</span>
@@ -188,6 +193,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
             <label>Foto de perfil<input id="portraitFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
             <label>Todos los regalos<select id="livePick"><option>Conecta el LIVE en el panel</option></select></label>
             <label>Regalo<input id="giftText" placeholder="Elige un regalo" value="" maxlength="48"></label>
+            <label style="display:flex;align-items:center;gap:8px"><input id="showCombo" type="checkbox" style="width:auto;margin:0" checked>Mostrar combo ×N</label>
             <label>Combo final (×1 hasta ×N)<input id="giftN" type="number" min="1" max="9999" value="1"></label>
             <label>Icono<select id="giftEmoji"><option value="">Sin icono</option><option>🌹</option><option>🎁</option><option>🌌</option><option>🦁</option><option>💎</option><option>❤️</option></select></label>
             <label>Imagen del regalo desde tu galería<input id="giftFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
@@ -236,18 +242,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
           <div class="space-y-2">
             <label for="usernameInput" class="block text-xs font-medium text-slate-300">Nombre (admite emojis y símbolos)</label>
-            <input id="usernameInput" type="text" value="🐑{46}🔮D SILVIA" placeholder="Ej. 🐑{46}🔮D SILVIA" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-            <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span class="text-[11px] text-slate-400 mr-1">Insertar:</span>
-              <button type="button" data-emoji="🐑" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">🐑</button>
-              <button type="button" data-emoji="🔮" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">🔮</button>
-              <button type="button" data-emoji="🪐" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">🪐</button>
-              <button type="button" data-emoji="🦉" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">🦉</button>
-              <button type="button" data-emoji="🦁" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">🦁</button>
-              <button type="button" data-emoji="☆" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">☆</button>
-              <button type="button" data-emoji="🇲🇽" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">🇲🇽</button>
-              <button type="button" data-emoji="🇵🇪" class="emoji-btn px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-xs transition">🇵🇪</button>
-            </div>
+            <input id="usernameInput" type="text" value="" placeholder="Escribe tu nombre" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -304,9 +299,9 @@ body.recording button,body.recording input,body.recording select{pointer-events:
             <div>
               <div class="flex items-center justify-between text-xs mb-1">
                 <span class="text-slate-300">Opacidad de la cápsula</span>
-                <span id="opacityVal" class="font-mono text-sky-300">94%</span>
+                <span id="opacityVal" class="font-mono text-sky-300">100%</span>
               </div>
-              <input id="opacityRange" type="range" min="70" max="100" value="94" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
+              <input id="opacityRange" type="range" min="70" max="100" value="100" class="w-full h-2 bg-slate-800 rounded-lg cursor-pointer" />
             </div>
 
             <div>
@@ -425,7 +420,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       { label: 'Donador 50 (VI)', type: 'donador', level: 50, user: '👑 LEYENDA' },
       { label: 'Quiéreme 10 (II)', type: 'miembro', level: 10, user: 'Member123' },
       { label: 'Quiéreme 20 (III)', type: 'miembro', level: 20, user: '•☆ Lian ☆•' },
-      { label: 'Quiéreme 30 (IV)', type: 'miembro', level: 30, user: '🐑{46}🔮D SILVIA' },
+      { label: 'Quiéreme 30 (IV)', type: 'miembro', level: 30, user: '' },
       { label: 'Quiéreme 40 (V)', type: 'miembro', level: 40, user: '🐑TORITO46🪐' },
       { label: 'Quiéreme 50 (VI)', type: 'miembro', level: 50, user: '👑 SUPER FAN' }
     ];
@@ -488,10 +483,10 @@ body.recording button,body.recording input,body.recording select{pointer-events:
         return { start: '#7C22C9', end: '#961F81', border: '#F5C451', badgeStyle: 'icosa50', oversize: true };
       } else {
         if (level <= 19) {
-          return { start: '#844125', end: '#803F24', border: '#F17B57', badgeStyle: 'heart10', oversize: false };
+          return { start: '#7F3F23', end: '#7F3F23', border: '#D76E50', badgeStyle: 'heart10', oversize: false };
         }
         if (level <= 29) {
-          return { start: '#823D22', end: '#7D381E', border: '#EF7152', badgeStyle: 'heart20', oversize: false };
+          return { start: '#7F3A1F', end: '#7F3A1F', border: '#CA614B', badgeStyle: 'heart20', oversize: false };
         }
         if (level <= 39) {
           return { start: '#802319', end: '#731B15', border: '#C44E45', badgeStyle: 'heart30', oversize: true };
@@ -506,7 +501,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
     const state = {
       type: 'miembro',
       level: 50,
-      username: '🐑{46}🔮D SILVIA',
+      username: '',
       phrase: 'alcanzó el nivel de miembro',
       customPhraseEdited: false,
       truncate: false,
@@ -515,7 +510,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       colorStart: '#472C93',
       colorEnd: '#463798',
       colorBorder: '#6757B7',
-      opacity: 94,
+      opacity: 100,
       scale: 2,
       showBadge: true,
       oversizeBadge: false,
@@ -757,7 +752,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
         if (isGold35) {
           ctx.shadowColor = 'rgba(251, 191, 36, 0.55)';
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 0;
         }
 
         const topY = -r * 0.76;
@@ -823,7 +818,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
         }
 
         ctx.shadowColor = 'rgba(245, 196, 81, 0.55)';
-        ctx.shadowBlur = 10;
+        ctx.shadowBlur = 0;
 
         // Outer hexagon fill
         ctx.beginPath();
@@ -955,7 +950,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
         if (isLarge) {
           ctx.shadowColor = is40 ? 'rgba(217, 70, 239, 0.55)' : 'rgba(251, 113, 133, 0.55)';
-          ctx.shadowBlur = 10;
+          ctx.shadowBlur = 0;
         }
 
         function traceHeart() {
@@ -1125,7 +1120,6 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       frame.streamAlpha=ramp(.36,.52)*(1-ramp(1.47,1.89));
       frame.badgeMode=nt<2.08?'gray':nt<2.52?'white':'color';
       frame.badgeScale=1+.39*easeInOutSine(ramp(1.48,1.9))-.54*easeOutCubic(ramp(2.43,2.75))+.15*easeInOutSine(ramp(2.75,3.01));
-      frame.badgeHalo=.65*ramp(1.5,2.15)*(1-ramp(2.85,3.64));
       frame.badgeFlashAlpha=nt<2.08?ramp(1.78,2.08):1-ramp(2.52,2.98);
       if(nt>=4.02&&nt<4.59)frame.sheenPos=ramp(4.02,4.59);
       frame.phaseLabel=nt<.4?'Entrada':nt<1.5?'Chispas':nt<2.08?'Expansión':nt<2.98?'Destello':nt>6.43?'Salida':'Lectura';
@@ -1202,8 +1196,12 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const fullText = `${displayUser} ${phrase} ${state.level}`.replace(/\s+/g, ' ').trim();
 
       ctx.font = fontSpec;
-      const label=fullText.slice(0,-String(state.level).length);
-      const textWidth = Math.ceil(ctx.measureText(label).width+40);
+      const tail=' '+[phrase,state.level].filter(Boolean).join(' ');
+      const tailW=ctx.measureText(tail).width;
+      const nameFont="600 29px Arial, sans-serif";
+      ctx.font=nameFont;
+      const nameW=ctx.measureText(displayUser).width;
+      const textWidth=Math.ceil(nameW+tailW);
 
       const leftPadding = 17;
       const arrowWidth = 26;
@@ -1217,13 +1215,13 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const totalW = Math.ceil(pillW + padH * 2 + (state.showBadge && state.oversizeBadge ? 24 : 8));
       const totalH = Math.ceil(pillH + padV * 2);
 
-      return { pillH, padV, padH, fontSpec, fullText, leftPadding, arrowWidth, arrowGap, badgeSize, rightPadding, pillW, totalW, totalH };
+      return { displayUser,tail,nameW,nameFont,pillH, padV, padH, fontSpec, fullText, leftPadding, arrowWidth, arrowGap, badgeSize, rightPadding, pillW, totalW, totalH };
     }
 
     let customIcon=null,profile=null;
     const byId=id=>document.getElementById(id);
     function giftCanvas(canvas,scale,anim){
-      const w=604,h=124;
+      const w=byId("showCombo").checked?604:478,h=124;
       if(canvas.width!==w*scale||canvas.height!==h*scale){canvas.width=w*scale;canvas.height=h*scale}
       const ctx=canvas.getContext('2d');
       ctx.save();ctx.scale(scale,scale);ctx.clearRect(0,0,w,h);
@@ -1243,7 +1241,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const sent='envió '+(byId('giftText').value.trim()||'Regalo');
       if(ctx.measureText(sent).width>211)ctx.font='21px Arial';
       ctx.fillText(fit(sent),120,91);
-      {ctx.fillStyle='white';ctx.font='italic bold 61px Arial';ctx.shadowColor='#0009';ctx.shadowBlur=4;ctx.save();ctx.translate(539,74);ctx.textAlign='center';const pop=1+.15*(anim?.countPulse||0);ctx.scale(pop,pop);ctx.fillText('× '+n,0,0,106);ctx.restore()}
+      if(byId('showCombo').checked){ctx.fillStyle='white';ctx.font='italic bold 61px Arial';ctx.shadowColor='#0009';ctx.shadowBlur=4;ctx.save();ctx.translate(539,74);ctx.textAlign='center';const pop=1+.15*(anim?.countPulse||0);ctx.scale(pop,pop);ctx.fillText('× '+n,0,0,106);ctx.restore()}
       ctx.translate(404,62);const z=anim?.badgeScale||1;ctx.scale(z,z);
       if(customIcon){
         const ratio=105/Math.max(customIcon.width,customIcon.height);
@@ -1386,14 +1384,13 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const sparkCore = useBlueSparks ? '#E0F2FE' : '#FFF7ED';
       const sparkPrimary = useBlueSparks ? '#7DD3FC' : '#FCD34D';
       const sparkSecondary = useBlueSparks ? '#38BDF8' : '#FB923C';
-      const haloRgba = useBlueSparks ? 'rgba(96, 165, 250, 0.72)' : 'rgba(255, 145, 95, 0.72)';
 
       // 1. Pill fill gradient
       drawRoundedPill(ctx, pillX, pillY, L.pillW, L.pillH);
       const fillGrad = ctx.createLinearGradient(pillX, pillY, pillX + L.pillW, pillY);
       fillGrad.addColorStop(0, hexToRgba(state.colorStart, alpha));
-      fillGrad.addColorStop(.68, hexToRgba(state.colorEnd, alpha*.94));
-      fillGrad.addColorStop(1, hexToRgba(state.colorEnd, alpha*.96));
+      fillGrad.addColorStop(.68, hexToRgba(state.colorEnd, alpha));
+      fillGrad.addColorStop(1, hexToRgba(state.colorEnd, alpha));
       ctx.fillStyle = fillGrad;
       ctx.fill();
 
@@ -1402,7 +1399,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       drawRoundedPill(ctx, pillX, pillY, L.pillW, L.pillH);
       ctx.clip();
       const sheenGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + L.pillH * 0.55);
-      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
       sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = sheenGrad;
       ctx.fillRect(pillX, pillY, L.pillW, L.pillH * 0.55);
@@ -1440,33 +1437,10 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
       // 3. Outer bright rim stroke
       drawRoundedPill(ctx, pillX + 1, pillY + 1, L.pillW - 2, L.pillH - 2);
-      const rim=ctx.createLinearGradient(pillX,pillY,pillX,pillY+L.pillH);
-      rim.addColorStop(0,hexToRgba(state.colorBorder,alpha));
-      rim.addColorStop(.55,hexToRgba(state.colorBorder,.85*alpha));
-      rim.addColorStop(1,hexToRgba(state.colorBorder,.84*alpha));
-      ctx.strokeStyle=rim;
-      ctx.lineWidth=2.2;
+      ctx.strokeStyle=hexToRgba(state.colorBorder,alpha);
+      ctx.lineWidth=2.4;
       ctx.stroke();
 
-      // 4. Static top specular glint
-      if (state.level>=30 && state.showGlint && (!isAnimated || !anim.simple)) {
-        const glintW = Math.min(170, L.pillW * 0.28);
-        const glintX = pillX + L.pillW * 0.42;
-        const glintGrad = ctx.createLinearGradient(glintX, pillY, glintX + glintW, pillY);
-        glintGrad.addColorStop(0, 'rgba(255,255,255,0)');
-        glintGrad.addColorStop(0.5, 'rgba(255,255,255,0.85)');
-        glintGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.save();
-        ctx.strokeStyle = glintGrad;
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.moveTo(glintX, pillY + 1);
-        ctx.lineTo(glintX + glintW, pillY + 1);
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 5. Left up-arrow icon
       const arrowCx = pillX + L.leftPadding + L.arrowWidth / 2;
       drawLeftArrow(ctx, arrowCx, centerY, 26);
 
@@ -1479,25 +1453,10 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       ctx.shadowBlur = 3;
       ctx.shadowOffsetY = 1;
       const textX = pillX + L.leftPadding + L.arrowWidth + L.arrowGap;
-      const label=L.fullText.slice(0,-String(state.level).length);
-      const user=getFormattedUsername().replace(/\s+/g,' ');
-      const userW=ctx.measureText(user).width;
-      ctx.save();ctx.font='italic 600 29px Arial, sans-serif';ctx.fillText(user,textX,centerY+1,userW);ctx.restore();
-      ctx.fillText(label.slice(user.length),textX+userW,centerY+1);
-      const nx=textX+ctx.measureText(label).width+19;
-      const roll=state.level>1?(anim?.roll??1):1;
-      ctx.save();
-      ctx.beginPath();ctx.rect(nx-21,centerY-19,42,40);ctx.clip();
-      ctx.textAlign='center';ctx.font=L.fontSpec;
-      const baseOpacity=ctx.globalAlpha;
-      if(roll<1){
-        ctx.globalAlpha=baseOpacity*(1-roll);
-        ctx.fillText(String(state.level-1),nx,centerY+2-36*roll);
-      }
-      ctx.globalAlpha=baseOpacity*roll;
-      ctx.fillStyle='#fff';
-      ctx.fillText(String(state.level),nx,centerY+2+36*(1-roll));
-      ctx.restore();
+      ctx.font=L.nameFont;
+      ctx.fillText(L.displayUser,textX,centerY+1);
+      ctx.font=L.fontSpec;
+      ctx.fillText(L.tail,textX+L.nameW,centerY+1);
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
@@ -1565,19 +1524,9 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       if (state.showBadge) {
         const palette = getAutoPalette(state.type, state.level);
         ctx.save();
-        ctx.translate(badgeCx, centerY);
+        ctx.translate(badgeCx, centerY);ctx.shadowColor='transparent';ctx.shadowBlur=0;
         if (isAnimated) {
           ctx.globalAlpha *= anim.badgeAlpha;
-          if (anim.badgeHalo > 0.02) {
-            const hRad = L.badgeSize * 0.72 * anim.badgeScale;
-            const hGrad = ctx.createRadialGradient(0, 0, hRad * 0.2, 0, 0, hRad);
-            hGrad.addColorStop(0, anim.badgeMode === 'white' ? 'rgba(255,255,255,0.88)' : haloRgba);
-            hGrad.addColorStop(1, 'rgba(255,255,255,0)');
-            ctx.fillStyle = hGrad;
-            ctx.beginPath();
-            ctx.arc(0, 0, hRad, 0, Math.PI * 2);
-            ctx.fill();
-          }
           ctx.scale(anim.badgeScale, anim.badgeScale);
         }
         if(anim?.heartTime && state.showGlint){
@@ -1757,11 +1706,9 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       btn.addEventListener('click', () => {
         state.type = p.type;
         state.level = p.level;
-        state.username = p.user;
         state.customPhraseEdited = false;
         state.autoColor = true;
         el.autoColorToggle.checked = true;
-        el.usernameInput.value = p.user;
         syncLevelUI();
       });
       el.presetsContainer.appendChild(btn);
@@ -1796,16 +1743,6 @@ body.recording button,body.recording input,body.recording select{pointer-events:
     el.usernameInput.addEventListener('input', (e) => {
       personJob++;state.username = e.target.value;
       renderBar(el.canvas, state.scale);
-    });
-
-    document.querySelectorAll('.emoji-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const emoji = btn.getAttribute('data-emoji') || '';
-        el.usernameInput.value += emoji;
-        state.username = el.usernameInput.value;
-        el.usernameInput.focus();
-        renderBar(el.canvas, state.scale);
-      });
     });
 
     el.phraseInput.addEventListener('input', (e) => {
@@ -1990,95 +1927,76 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       return '';
     }
 
-    el.exportWebmBtn.addEventListener('click', () => {
-      if (state.isRecording) return;
-      const mimeType = pickWebmMimeType();
-      if (!mimeType || typeof el.canvas.captureStream !== 'function') {
-        showToast('Tu navegador no soporta grabación WebM con transparencia.');
-        return;
-      }
-
+    byId('chroma').oninput=()=>{byId('previewKey').checked=true;previewKey()};
+    function previewKey(){el.canvas.style.backgroundColor=byId('previewKey').checked?byId('chroma').value:'transparent'}
+    byId('previewKey').onchange=previewKey;
+    byId('showCombo').onchange=()=>{
+      if(state.isRecording)return;
+      elCombo();stopActiveAnimation();renderBar(el.canvas,state.scale)
+    };
+    function elCombo(){byId('giftN').disabled=!byId('showCombo').checked}
+    el.exportWebmBtn.onclick=()=>recordVideo(false);
+    byId('exportMp4').onclick=()=>recordVideo(true);
+    function recordVideo(mp4){
+      if(state.isRecording)return;
+      const mime=mp4?['video/mp4;codecs=avc1.420028','video/mp4;codecs=avc1.42E01E','video/mp4'].find(m=>window.MediaRecorder?.isTypeSupported(m)):pickWebmMimeType();
+      if(!mime||!el.canvas.captureStream)return showToast('Este navegador no puede grabar '+(mp4?'MP4. Prueba Chrome actualizado o usa WebM.':'WebM.'));
       stopActiveAnimation();
-      // Ensure canvas is sized cleanly before starting stream
-      renderBar(el.canvas, state.scale);
-
-      renderBar(el.canvas,state.scale,computeAnimState(0,getEffectiveDuration(),el.canvas.width/state.scale));
-      state.isRecording = true;document.body.classList.add('recording');
-      el.exportWebmBtn.disabled = true;
-      el.exportWebmBtn.classList.add('opacity-75', 'cursor-wait');
-      el.exportWebmLabel.textContent = 'Grabando WebM 0%...';
-
-      const chunks = [];
-      let recorder;
-      try {
-        const stream = el.canvas.captureStream(60);
-        recorder = new MediaRecorder(stream, {
-          mimeType,
-          videoBitsPerSecond: 6000000
-        });
-      } catch (err) {
-        state.isRecording = false;document.body.classList.remove('recording');
-        el.exportWebmBtn.disabled = false;
-        el.exportWebmBtn.classList.remove('opacity-75', 'cursor-wait');
-        el.exportWebmLabel.textContent = 'Exportar WebM transparente';
-        showToast('No se pudo iniciar la grabación WebM en este navegador.');
-        return;
+      const duration=getEffectiveDuration(),key=byId('chroma').value;
+      const label=mp4?byId('exportMp4'):el.exportWebmLabel,original=label.textContent;
+      const fmt=mp4?'MP4':'WebM',chunks=[];
+      let stream,recorder,finished=false;
+      const pillW=measureBarLayout(el.canvas.getContext('2d')).pillW;
+      renderBar(el.canvas,state.scale,computeAnimState(0,duration,pillW));
+      const out=mp4?document.createElement('canvas'):el.canvas;
+      if(mp4){
+        const ratio=Math.min(1,1920/el.canvas.width);
+        out.width=2*Math.ceil(el.canvas.width*ratio/2);out.height=2*Math.ceil(el.canvas.height*ratio/2)
       }
-
-      recorder.ondataavailable = (ev) => {
-        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-      };
-
-      recorder.onstop = () => {
-        recorder.stream.getTracks().forEach(track=>track.stop());
-        const blob = new Blob(chunks, { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const filename = buildFilename(state.type, state.level, state.username).replace(/\.png$/, '.webm');
-        triggerDownload(url, filename);
-        setTimeout(() => URL.revokeObjectURL(url), 4000);
-
-        state.isRecording = false;document.body.classList.remove('recording');
-        el.exportWebmBtn.disabled = false;
-        el.exportWebmBtn.classList.remove('opacity-75', 'cursor-wait');
-        el.exportWebmLabel.textContent = 'Exportar WebM transparente';
-        renderBar(el.canvas, state.scale);
-        showToast(`Video WebM transparente descargado: ${filename}`);
-      };
-
-      const duration = getEffectiveDuration();
-      const pillW = measureBarLayout(el.canvas.getContext('2d')).pillW;
-      const startTime = performance.now();
-      el.animPhaseBadge.classList.remove('hidden');
-      el.animProgressTrack.classList.remove('hidden');
-
-      recorder.start(100);
-
-      function recordTick(now) {
-        const elapsed = (now - startTime) / 1000;
-        const t = Math.min(duration, elapsed);
-        const pct = Math.min(100, Math.round((t / duration) * 100));
-        const anim = computeAnimState(t, duration, pillW);
-        renderBar(el.canvas, state.scale, anim);
-
-        el.exportWebmLabel.textContent = `Grabando WebM ${pct}%...`;
-        el.animPhaseBadge.textContent = `Grabando ${anim.phaseLabel} (${t.toFixed(1)}s / ${duration.toFixed(1)}s)`;
-        el.animProgressFill.style.width = `${pct}%`;
-
-        if (elapsed < duration) {
-          animRafId = requestAnimationFrame(recordTick);
-        } else {
-          animRafId = null;
-          el.animPhaseBadge.classList.add('hidden');
-          el.animProgressTrack.classList.add('hidden');
-          el.animProgressFill.style.width = '0%';
-          if (recorder.state !== 'inactive') {
-            recorder.stop();
-          }
+      function compose(){
+        if(!mp4)return;
+        const ctx=out.getContext('2d',{alpha:false});
+        ctx.fillStyle=key;ctx.fillRect(0,0,out.width,out.height);
+        ctx.drawImage(el.canvas,0,0,out.width,out.height)
+      }
+      function finish(ok){
+        if(finished)return;finished=true;
+        stream?.getTracks().forEach(t=>t.stop());
+        cancelAnimationFrame(animRafId);animRafId=null;
+        state.isRecording=false;document.body.classList.remove('recording');
+        label.textContent=original;
+        el.animPhaseBadge.classList.add('hidden');el.animProgressTrack.classList.add('hidden');
+        el.animProgressFill.style.width='0%';renderBar(el.canvas,state.scale);
+        if(!ok||!chunks.length)return showToast('No se pudo grabar '+fmt+'. Prueba otra resolución o formato.');
+        const blob=new Blob(chunks,{type:mime.split(';')[0]});
+        const url=URL.createObjectURL(blob);
+        triggerDownload(url,buildFilename(state.type,state.level,state.username).replace(/\.png$/,mp4?'-croma.mp4':'.webm'));
+        setTimeout(()=>URL.revokeObjectURL(url),30000)
+      }
+      try{
+        state.isRecording=true;document.body.classList.add('recording');
+        el.animPhaseBadge.classList.remove('hidden');el.animProgressTrack.classList.remove('hidden');
+        compose();stream=out.captureStream(mp4?30:60);
+        recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:8000000});
+        recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+        recorder.onerror=()=>finish(false);recorder.onstop=()=>finish(true);
+        recorder.start();const start=performance.now();
+        function tick(now){
+          if(finished)return;
+          try{
+            const t=Math.max(0,Math.min(duration,(now-start)/1000));
+            const anim=computeAnimState(t,duration,pillW);
+            renderBar(el.canvas,state.scale,anim);compose();
+            const pct=Math.floor(t/duration*100);
+            label.textContent='Grabando '+fmt+' '+pct+'%';
+            el.animPhaseBadge.textContent=anim.phaseLabel;el.animProgressFill.style.width=pct+'%';
+            if(t<duration)animRafId=requestAnimationFrame(tick);
+            else setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop()},70);
+          }catch{finish(false)}
         }
-      }
-
-      animRafId = requestAnimationFrame(recordTick);
-    });
+        animRafId=requestAnimationFrame(tick);
+      }catch{finish(false)}
+    }
 
     el.downloadBtn.addEventListener('click', () => {
       renderBar(el.canvas, state.scale);

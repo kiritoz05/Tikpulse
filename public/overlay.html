@@ -71,7 +71,7 @@
       root.id='topGift';document.body.append(root);
       const queue=[],active=new Set();
       function update(row){
-        row.label.textContent='× '+row.count;
+        row.label.textContent=params.get('combo')==='0'?'':'× '+row.count;
         row.label.style.fontSize=row.count>999?'1em':row.count>99?'1.35em':'1.8em';
         clearTimeout(row.timer);
         row.timer=setTimeout(()=>{active.delete(row);row.card.remove();display()},3500);
@@ -115,7 +115,7 @@
         queue.push(item);display();
       }
       socket.on('tiktok:gift',receive);
-      if(params.has('demo'))receive({nickname:'SHANKZG',avatar:'/logo.webp',giftName:'Rosa',emoji:'🌹',repeatCount:1});
+      if(params.has('demo'))receive({nickname:'SHANKZG',avatar:'/logo.webp',giftName:'Rosa',emoji:'🌹',repeatCount:3});
     }else{
     socket.on('tiktok:gift', (g) => {
       if (g.giftType === 1 && !g.repeatEnd) return;
