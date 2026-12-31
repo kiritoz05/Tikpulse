@@ -74,17 +74,27 @@
       border-radius: 0.35rem;
     }
   </style>
-</head>
+<style>
+body{background:#100e13!important}#downloadBtn{background:#bd1934;color:white}#previewStage{isolation:isolate}
+div:has(>#typeGift){display:flex;flex-wrap:wrap}
+#typeGift{border-radius:9px;font-size:13px;font-weight:bold;padding:8px 12px;color:#ffd993}
+#typeGift[aria-pressed=true]{background:#a32d29;color:#fff}
+#giftTools{display:none}.giftMode #giftTools{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;font-size:13px;color:#efddcc}
+#giftTools input,#giftTools select{display:block;width:100%;padding:8px;background:#100e15;color:#fff;border:1px solid #594243;border-radius:9px;margin-top:6px}
+#giftTools label{min-width:0}
+.giftMode #giftTools~div,.giftMode div:has(>label[for=phraseInput]),.giftMode label:has(#autoColorToggle),.giftMode div:has(>div>#colorStart),.giftMode #addBatchBtn,.giftMode label:has(#showBadgeToggle),.giftMode label:has(#showGlintToggle),.giftMode label:has(#oversizeBadgeToggle){display:none}
+body.recording button,body.recording input,body.recording select{pointer-events:none}
+</style></head>
 <body class="min-h-screen antialiased selection:bg-sky-500/30">
   <div class="max-w-5xl mx-auto px-4 py-5 sm:py-7 space-y-5">
     <!-- Header -->
     <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
       <div>
         <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">
-          Generador de Barras de Nivel · TikTok LIVE
+          TikShank · Barras y regalos
         </h1>
         <p class="text-xs sm:text-sm text-slate-400">
-          Personaliza barras de donador y miembro (niveles 1–50) y descárgalas en PNG transparente para editar.
+          Elige un estilo, escribe un nombre y prueba la animación antes de exportar.
         </p>
       </div>
       <span id="resolutionBadge" class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-slate-800/90 text-sky-300 border border-slate-700/80">
@@ -158,11 +168,18 @@
                 💎 Donador
               </button>
               <button type="button" id="typeMiembro" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white">
-                ❤️ Miembro
+                ❤️ Quiéreme
               </button>
+              <button type="button" id="typeGift">🎁 Regalo</button>
             </div>
           </div>
 
+          <div id="giftTools">
+            <label>Regalo<input id="giftText" value="Rosa" maxlength="48"></label>
+            <label>Cantidad<input id="giftN" type="number" min="1" max="9999" value="1"></label>
+            <label>Icono<select id="giftEmoji"><option>🌹</option><option>🎁</option><option>🌌</option><option>🦁</option><option>💎</option><option>❤️</option></select></label>
+            <label>O usa tu icono PNG / WebP<input id="giftFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
+          </div>
           <!-- Level Slider + Number -->
           <div class="space-y-2">
             <div class="flex items-center justify-between gap-3">
@@ -223,7 +240,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
               <label for="phraseInput" class="block text-xs font-medium text-slate-300">Frase intermedia</label>
-              <input id="phraseInput" type="text" value="alcanzó el nivel de miembro" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400" />
+              <input id="phraseInput" type="text" value="alcanzó el nivel de Quiéreme" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400" />
             </div>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
@@ -289,7 +306,7 @@
             </div>
 
             <div>
-              <span class="block text-xs text-slate-300 mb-1.5">Duración de animación fiel a TikTok</span>
+              <span class="block text-xs text-slate-300 mb-1.5">Duración de la animación</span>
               <div class="grid grid-cols-3 gap-1.5">
                 <button type="button" data-dur="4.5" class="dur-btn py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">4.5 s (Corta)</button>
                 <button type="button" data-dur="6.75" class="dur-btn py-1.5 rounded-lg text-xs font-semibold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/40 transition">6.75 s (Original)</button>
@@ -393,11 +410,11 @@
       { label: 'Donador 40', type: 'donador', level: 40, user: 'Donador1234' },
       { label: 'Donador 45', type: 'donador', level: 45, user: '👑 VIP' },
       { label: 'Donador 50 (VI)', type: 'donador', level: 50, user: '👑 LEYENDA' },
-      { label: 'Miembro 10 (II)', type: 'miembro', level: 10, user: 'Member123' },
-      { label: 'Miembro 20 (III)', type: 'miembro', level: 20, user: '•☆ Lian ☆•' },
-      { label: 'Miembro 30 (IV)', type: 'miembro', level: 30, user: '🐑{46}🔮D SILVIA' },
-      { label: 'Miembro 40 (V)', type: 'miembro', level: 40, user: '🐑TORITO46🪐' },
-      { label: 'Miembro 50 (VI)', type: 'miembro', level: 50, user: '👑 SUPER FAN' }
+      { label: 'Quiéreme 10 (II)', type: 'miembro', level: 10, user: 'Member123' },
+      { label: 'Quiéreme 20 (III)', type: 'miembro', level: 20, user: '•☆ Lian ☆•' },
+      { label: 'Quiéreme 30 (IV)', type: 'miembro', level: 30, user: '🐑{46}🔮D SILVIA' },
+      { label: 'Quiéreme 40 (V)', type: 'miembro', level: 40, user: '🐑TORITO46🪐' },
+      { label: 'Quiéreme 50 (VI)', type: 'miembro', level: 50, user: '👑 SUPER FAN' }
     ];
 
     // Real transparent PNG badges extracted from the user's official TikTok Donador icons
@@ -477,7 +494,7 @@
       type: 'miembro',
       level: 50,
       username: '🐑{46}🔮D SILVIA',
-      phrase: 'alcanzó el nivel de miembro',
+      phrase: 'alcanzó el nivel de Quiéreme',
       customPhraseEdited: false,
       truncate: false,
       truncateLen: 14,
@@ -1050,10 +1067,6 @@
     }
 
     function getEffectiveDuration() {
-      if (!isHighTierAnim()) {
-        // Simple 1-29 animation is shorter (~3.5s)
-        return Math.min(state.animDuration, 3.5);
-      }
       return state.animDuration;
     }
 
@@ -1081,42 +1094,21 @@
     function computeAnimState(t, duration, pillW) {
       const slideFromX = -(pillW + 40);
 
-      // === NIVELES 1 AL 29: Solo entra deslizando de izquierda a derecha y desaparece ===
-      if (!isHighTierAnim()) {
-        const enterEnd = 0.42;
-        const exitStart = Math.max(1.2, duration - 0.30);
-        let offsetX = 0;
-        let masterAlpha = 1;
-        let phaseLabel = 'Nv.1-29 · Lectura';
-
-        if (t < enterEnd) {
-          const p = easeOutQuart(t / enterEnd);
-          offsetX = slideFromX * (1 - p);
-          phaseLabel = 'Nv.1-29 · Entrada';
-        } else if (t >= exitStart) {
-          const ep = Math.min(1, (t - exitStart) / Math.max(0.05, duration - exitStart));
-          masterAlpha = 1 - easeInOutQuad(ep);
-          phaseLabel = 'Nv.1-29 · Salida';
-        }
-
-        return {
-          simple: true,
-          offsetX,
-          masterAlpha,
-          badgeMode: 'color',
-          badgeAlpha: 1,
-          badgeScale: 1,
-          badgeHalo: 0,
-          streamPos: -1,
-          streamAlpha: 0,
-          sheenPos: -1,
-          badgeFlashAlpha: 0,
-          starAlpha: 0,
-          phaseLabel
-        };
+      const u=Math.min(1,Math.max(0,t/duration));
+      const enter=easeOutQuart(Math.min(1,t/0.44));
+      const leave=easeInOutQuad(Math.max(0,Math.min(1,(t-duration+0.46)/0.46)));
+      const pulse=(p,w)=>Math.exp(-Math.pow((t-p)/w,2));
+      const heart=state.type==='miembro';
+      const gift=state.type==='regalo';
+      if(heart||gift||state.level<30){
+        const beat=heart?pulse(.62,.115)+.74*pulse(.94,.10)+.45*pulse(1.6,.16):pulse(.54,.14);
+        const sweep=Math.min(1,Math.max(0,(t-.22)/1.08));
+        return {simple:false,offsetX:-(gift?520:pillW+70)*(1-enter)+9*pulse(.41,.115)+28*leave,
+          masterAlpha:Math.min(1,t/.13)*(1-leave),badgeMode:'color',badgeAlpha:enter,
+          badgeScale:1+.18*beat,badgeHalo:beat,streamPos:sweep,streamAlpha:Math.sin(Math.PI*sweep),
+          sheenPos:sweep===1?-1:sweep,badgeFlashAlpha:.28*beat,starAlpha:beat,heartTime:heart?t:0,
+          phaseLabel:leave?'Salida':t<.44?'Entrada':t<1.6?(heart?'Latido':gift?'Regalo':'Destello'):'Lectura'};
       }
-
-      // === NIVELES 30 AL 50: Coreografia exacta cuadro por cuadro de 1000055642.mp4 (6.75s) ===
       const scaleT = duration / 6.75;
       const nt = t / scaleT; // normalized 0..6.75s timeline
 
@@ -1316,7 +1308,53 @@
       return { pillH, padV, padH, fontSpec, fullText, leftPadding, arrowWidth, arrowGap, badgeSize, rightPadding, pillW, totalW, totalH };
     }
 
+    let customIcon=null;
+    const byId=id=>document.getElementById(id);
+    function giftCanvas(canvas,scale,anim){
+      const w=508,h=124;
+      if(canvas.width!==w*scale||canvas.height!==h*scale){canvas.width=w*scale;canvas.height=h*scale}
+      const ctx=canvas.getContext('2d');
+      ctx.save();ctx.scale(scale,scale);ctx.clearRect(0,0,w,h);
+      ctx.globalAlpha=anim?.masterAlpha??1;
+      ctx.translate(anim?.offsetX||0,0);
+      ctx.textBaseline='middle';ctx.shadowColor='#000c';ctx.shadowBlur=scale*5;ctx.shadowOffsetY=2*scale;
+      ctx.fillStyle='#fff';ctx.font='800 30px system-ui';ctx.fillText(getFormattedUsername(),122,41,365);
+      ctx.font='600 24px system-ui';ctx.fillStyle='#ffdf9f';
+      const n=Math.min(9999,Math.max(1,Math.floor(Number(byId('giftN').value)||1)));
+      ctx.fillText('Envió '+(byId('giftText').value.trim()||'Regalo')+(n>1?' ×'+n:''),122,81,366);
+      ctx.translate(63,61);const z=anim?.badgeScale||1;ctx.scale(z,z);
+      if(customIcon){
+        const ratio=84/Math.max(customIcon.width,customIcon.height);
+        ctx.drawImage(customIcon,-customIcon.width*ratio/2,-customIcon.height*ratio/2,customIcon.width*ratio,customIcon.height*ratio);
+      }else{
+        ctx.textAlign='center';ctx.font='68px system-ui';ctx.fillText(byId('giftEmoji').value,0,1);
+      }
+      ctx.restore();
+      if(!anim)el.exportInfo.textContent=canvas.width+' × '+canvas.height+' px · Regalo transparente';
+    }
+    function setGiftMode(){
+      const on=state.type==='regalo';
+      document.body.classList.toggle('giftMode',on);
+      byId('typeGift').setAttribute('aria-pressed',String(on));
+      if(on){
+        el.typeDonador.className=el.typeMiembro.className='px-3.5 py-1.5 text-xs text-slate-400';
+        renderBar(el.canvas,state.scale);
+      }
+    }
+    byId('typeGift').onclick=()=>{stopActiveAnimation();state.type='regalo';setGiftMode();playCanvasAnimation()};
+    for(const id of ['giftN','giftText','giftEmoji'])byId(id).oninput=()=>{
+      if(id==='giftEmoji'){customIcon=null;byId('giftFile').value=''}
+      renderBar(el.canvas,state.scale);
+    };
+    byId('giftFile').onchange=async e=>{
+      const file=e.target.files[0];if(!file)return;
+      if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>4194304)return showToast('Usa una imagen PNG, WebP o JPG de hasta 4 MB');
+      const url=URL.createObjectURL(file);
+      try{const img=new Image();img.src=url;await img.decode();customIcon=img;renderBar(el.canvas,state.scale)}
+      catch{showToast('No se pudo abrir el icono')}finally{URL.revokeObjectURL(url)}
+    };
     function renderBar(targetCanvas, exportScale, anim) {
+      if(state.type==='regalo')return giftCanvas(targetCanvas,exportScale||state.scale,anim);
       const ctx = targetCanvas.getContext('2d');
       const dpr = exportScale || state.scale;
       const L = measureBarLayout(ctx);
@@ -1515,6 +1553,15 @@
           }
           ctx.scale(anim.badgeScale, anim.badgeScale);
         }
+        if(anim?.heartTime && state.showGlint){
+          for(let k=0;k<6;k++){
+            const f=(anim.heartTime-.45-k*.085)/.93;
+            if(f<=0||f>=1)continue;
+            ctx.save();ctx.globalAlpha*=Math.sin(f*Math.PI);ctx.fillStyle=k%2?'#ffd9df':'#ff699b';
+            ctx.font='bold '+(10+5*k%7)+'px system-ui';ctx.textAlign='center';
+            ctx.fillText('♥',(k%2?-1:1)*(12+f*19),-8-f*35+Math.sin(k)*6);ctx.restore();
+          }
+        }
         drawBadgeWithEffect(ctx, L.badgeSize, palette.badgeStyle, anim);
         ctx.restore();
 
@@ -1527,13 +1574,14 @@
 
       if (!isAnimated) {
         const effDur = getEffectiveDuration();
-        const modeTag = isHighTierAnim() ? 'Animación 30+' : 'Deslizamiento 1–29';
+        const modeTag = state.type==='miembro'?'Quiéreme · Latido':isHighTierAnim()?'Donador · Destello':'Donador · Estela';
         el.exportInfo.textContent = `${targetCanvas.width} × ${targetCanvas.height} px · ${modeTag} (${effDur.toFixed(2)}s)`;
         el.resolutionBadge.textContent = `PNG / WebM Alfa · ${state.scale}x`;
       }
     }
 
     function syncLevelUI() {
+      setGiftMode();if(state.type==='regalo')return;
       const lvl = Math.max(1, Math.min(50, Number(state.level) || 1));
       state.level = lvl;
       el.levelRange.value = lvl;
@@ -1566,7 +1614,7 @@
       }
 
       if (!state.customPhraseEdited) {
-        state.phrase = state.type === 'donador' ? 'alcanzó el nivel de donador' : 'alcanzó el nivel de miembro';
+        state.phrase = state.type === 'donador' ? 'alcanzó el nivel de donador' : 'alcanzó el nivel de Quiéreme';
         el.phraseInput.value = state.phrase;
       }
 
@@ -1599,6 +1647,7 @@
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .slice(0, 22) || 'usuario';
+      if(type==='regalo')return 'TikShank-regalo-'+slug+'.png';
       return `tiktok-${type}-nivel-${level}-${slug}.png`;
     }
 
@@ -1694,13 +1743,13 @@
     el.typeDonador.addEventListener('click', () => {
       state.type = 'donador';
       state.customPhraseEdited = false;
-      syncLevelUI();
+      syncLevelUI();playCanvasAnimation();
     });
 
     el.typeMiembro.addEventListener('click', () => {
       state.type = 'miembro';
       state.customPhraseEdited = false;
-      syncLevelUI();
+      syncLevelUI();playCanvasAnimation();
     });
 
     el.levelRange.addEventListener('input', (e) => {
@@ -1925,7 +1974,8 @@
       // Ensure canvas is sized cleanly before starting stream
       renderBar(el.canvas, state.scale);
 
-      state.isRecording = true;
+      renderBar(el.canvas,state.scale,computeAnimState(0,getEffectiveDuration(),el.canvas.width/state.scale));
+      state.isRecording = true;document.body.classList.add('recording');
       el.exportWebmBtn.disabled = true;
       el.exportWebmBtn.classList.add('opacity-75', 'cursor-wait');
       el.exportWebmLabel.textContent = 'Grabando WebM 0%...';
@@ -1939,7 +1989,7 @@
           videoBitsPerSecond: 6000000
         });
       } catch (err) {
-        state.isRecording = false;
+        state.isRecording = false;document.body.classList.remove('recording');
         el.exportWebmBtn.disabled = false;
         el.exportWebmBtn.classList.remove('opacity-75', 'cursor-wait');
         el.exportWebmLabel.textContent = 'Exportar WebM transparente';
@@ -1952,13 +2002,14 @@
       };
 
       recorder.onstop = () => {
+        recorder.stream.getTracks().forEach(track=>track.stop());
         const blob = new Blob(chunks, { type: mimeType });
         const url = URL.createObjectURL(blob);
         const filename = buildFilename(state.type, state.level, state.username).replace(/\.png$/, '.webm');
         triggerDownload(url, filename);
         setTimeout(() => URL.revokeObjectURL(url), 4000);
 
-        state.isRecording = false;
+        state.isRecording = false;document.body.classList.remove('recording');
         el.exportWebmBtn.disabled = false;
         el.exportWebmBtn.classList.remove('opacity-75', 'cursor-wait');
         el.exportWebmLabel.textContent = 'Exportar WebM transparente';

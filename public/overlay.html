@@ -11,7 +11,18 @@
     html, body { background: transparent !important; margin: 0; padding: 0; overflow: hidden; font-family: Inter, system-ui, sans-serif; }
     @keyframes popIn { 0% { opacity: 0; transform: translateY(14px) scale(0.9); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
     .animate-pop { animation: popIn 0.25s ease-out forwards; }
-  </style>
+  #topGift{position:fixed;inset:0 0 auto;padding:clamp(8px,3vw,32px);display:flex;justify-content:center;pointer-events:none}
+.giftToast{display:flex;align-items:center;gap:.55em;font-size:clamp(15px,5vw,44px);width:min(100%,21em);color:white;text-shadow:0 1px 4px #000,0 2px 9px #0009;animation:giftIn 3.5s both}
+.giftToast>div:nth-child(2){min-width:0;flex:1}
+.giftToast strong,.giftToast span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.34}
+.giftToast strong{font-weight:900}
+.giftToast span{color:#ffe2a3;font-size:.82em;font-weight:650}
+.giftToast b{color:#ffdb78;font-size:1.24em;font-style:italic}
+.giftMark{flex:none;display:grid;place-items:center;width:1.5em;height:1.5em;font-size:2em;filter:drop-shadow(0 2px 4px #0008);animation:giftPop .66s ease-out}
+.giftMark img{width:100%;height:100%;object-fit:contain;min-height:0}
+@keyframes giftIn{0%{opacity:0;transform:translateY(-28px)}10%,84%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-12px)}}
+@keyframes giftPop{0%{transform:scale(.4) rotate(-15deg)}62%{transform:scale(1.1) rotate(6deg)}100%{transform:none}}
+</style>
 </head>
 <body class="w-screen h-screen flex flex-col justify-between p-4 text-white">
   <div id="pkBar" class="hidden w-full max-w-md mx-auto bg-black/75 backdrop-blur-md rounded-2xl p-3 border border-cyan-400/50"></div>
@@ -51,6 +62,46 @@
       while (chatBottom.children.length > 4) chatBottom.firstChild.remove();
     }
 
+    if(params.get('mode')==='gift'){
+      document.body.replaceChildren();
+      const root=document.createElement('div');
+      root.id='topGift';document.body.append(root);
+      const queue=[];
+      let current=null,timer;
+      function display(){
+        if(!queue.length){current=null;root.replaceChildren();return}
+        current=queue.shift();
+        const card=document.createElement('div'),info=document.createElement('div'),name=document.createElement('strong'),line=document.createElement('span'),icon=document.createElement('div');
+        card.className='giftToast';icon.className='giftMark';
+        name.textContent=current.name;line.textContent='Envió '+current.giftName;
+        info.append(name,line);icon.textContent=current.emoji||'🎁';
+        if(current.icon){
+          const img=new Image();img.referrerPolicy='no-referrer';
+          img.onload=()=>icon.replaceChildren(img);img.src=current.icon;
+        }
+        const count=document.createElement('b');count.textContent=current.count>1?'×'+current.count:'';
+        card.append(icon,info,count);root.replaceChildren(card);
+        timer=setTimeout(display,3500);
+      }
+      function receive(g){
+        const name=String(g.nickname||g.user||'Usuario').replace(/\s*\(@[^)]+\)$/,'');
+        const item={name,giftName:g.giftName||'Regalo',count:Math.max(1,Number(g.repeatCount)||1),icon:g.giftIcon,emoji:g.emoji,key:g.comboKey};
+        const old=item.key && [current,...queue].find(x=>x?.key===item.key);
+        if(old){
+          old.count=Math.max(old.count,item.count);
+          if(old===current){
+            root.querySelector('b').textContent=old.count>1?'×'+old.count:'';
+            if(old.count>1)root.querySelector('b').animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],250);
+          }
+          return;
+        }
+        if(queue.length>=15)queue.shift();
+        queue.push(item);
+        if(!current)display();
+      }
+      socket.on('tiktok:gift',receive);
+      if(params.has('demo'))receive({nickname:'SHANKZG',giftName:'Rosa',emoji:'🌹',repeatCount:3});
+    }else{
     socket.on('tiktok:gift', (g) => {
       if (g.giftType === 1 && !g.repeatEnd) return;
       showAlert('🎁', `¡${g.giftName} ×${g.repeatCount} de ${g.user}!`, `+${g.coins * g.repeatCount} monedas`);
@@ -59,6 +110,7 @@
     socket.on('tiktok:sub', (d) => showAlert('👑', `¡${d.user} se SUSCRIBIÓ!`, 'Bienvenido al club VIP'));
     socket.on('tiktok:chat', (c) => pushChat(c.user, c.text));
     socket.on('overlay:event', (ev) => showAlert(ev.emoji || '✨', ev.title || 'Alerta', ev.sub || ''));
+    }
   </script>
 </body>
 </html>
