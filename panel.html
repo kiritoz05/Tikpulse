@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikShank 2.0 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 2.1 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
 <link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -91,7 +91,16 @@
     ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.02); }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 9999px; }
   </style>
-<link rel="stylesheet" href="/panel.css"></head>
+<link rel="stylesheet" href="/panel.css"><style>
+.pkSummary,.pkRow>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pkSummary{font-size:13px;color:#ffc875}.pkSummary b{font-size:17px;color:white}
+.pkRow{background:#211d22;padding:14px;margin-top:10px;border-radius:14px;border-left:3px solid var(--ink)}
+.pkRow strong{color:var(--ink);font-size:18px}.pkRow b{font-size:14px;overflow-wrap:anywhere}
+.pkRow progress{width:100%;height:10px;accent-color:var(--ink)}.pkTeam{font-size:14px;font-weight:bold;margin-top:18px}
+#rivalConnectForm{flex-wrap:wrap}#rivalUserInput{min-width:120px}
+#freeVoice{background:#161623;border:1px solid #574341;border-radius:10px;padding:10px;width:100%;font-size:13px}
+@media(max-width:700px){#tab-chat-pk .tp-card:has(#dualHostChatList){height:290px}#tab-chat-pk .tp-card:has(#dualRivalChatList){height:360px}#tab-batalla h2{font-size:15px}#pkBoardRender{padding:12px}#rivalUserInput{flex-basis:100%}}
+</style></head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
   <!-- Toast Container -->
@@ -182,7 +191,7 @@
         </div>
 
         <div class="flex items-center justify-between p-3 rounded-xl bg-bg border border-white/10">
-          <span class="text-xs font-semibold text-slate-200">Leer mensaje con TTS al disparar</span>
+          <span class="text-xs font-semibold text-slate-200">Leer alerta con TTS (excepto regalos)</span>
           <button id="actUseTtsToggle" type="button" class="toggle-switch active" aria-label="Leer con TTS"></button>
         </div>
 
@@ -420,7 +429,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>
               <h2 class="font-display text-base font-bold text-white">🔊 TTS Chat &amp; Voz</h2>
-              <p class="text-xs text-slate-400">Lectura rápida sin retraso, voces gratis y agradecimiento automático de regalos.</p>
+              <p class="text-xs text-slate-400">Toca Activar audio y prueba tu voz. Los nombres se leen sin números ni emojis.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btnUnlockTtsAudio" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-xs font-extrabold">🔊 Activar Audio</button>
@@ -430,7 +439,8 @@
             </div>
           </div>
 
-          <!-- SELECTOR DE MOTOR DE VOZ (4 MOTORES ESTABLES) -->
+          <button type="button" data-tts-engine="browser" class="tts-engine-btn subtab-btn p-3 rounded-xl border text-sm w-full">🎙 Voz del dispositivo · Gratis sin clave</button>
+          <select id="freeVoice" aria-label="Voz gratuita"></select>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button type="button" data-tts-engine="google" class="tts-engine-btn subtab-btn active p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-cyanNeon">🌐 Google + Efectos</div><div class="text-[10px] text-emerald-300 mt-0.5 font-semibold">GRATIS · 16 acentos</div></button>
             <button type="button" data-tts-engine="streamelements" class="tts-engine-btn subtab-btn p-3 rounded-xl bg-bg border border-white/10 text-left"><div class="text-xs font-extrabold text-white">🗣️ StreamElements</div><div class="text-[10px] text-amber-300 mt-0.5 font-semibold">GRATIS · Polly 14 voces</div></button>
@@ -491,11 +501,10 @@
                   <div>
                     <label class="block text-[11px] text-slate-300 mb-1">Modelo Fish Audio</label>
                     <select id="fishModelSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white">
-                      <option value="s1">⚡ s1 (Recomendado · Clonación IA)</option>
-                      <option value="s2-pro">🎭 s2-pro (Clonación avanzada)</option>
-                      <option value="speech-1.6">🗣️ speech-1.6 (Clásico estable)</option>
-                      <option value="s2.1-pro-free">s2.1-pro-free</option>
-                      <option value="s2.1-pro">s2.1-pro</option>
+                      <option value="s3-pro-free">S3 Pro Free · requiere clave de Fish</option>
+                      <option value="s3-pro">S3 Pro</option>
+                      <option value="s2-pro">S2 Pro</option>
+                      <option value="s1">S1</option>
                     </select>
                   </div>
                 </div>
@@ -523,8 +532,8 @@
                     <label class="block text-[11px] text-slate-300 mb-1">Modelo ElevenLabs</label>
                     <select id="elModelSelect" class="w-full bg-bg border border-white/15 rounded-lg px-3 py-2 text-xs text-white">
                       <option value="eleven_multilingual_v2">🎭 Multilingual v2 (Mejor voz clonada en español)</option>
-                      <option value="eleven_turbo_v2_5">🚀 Turbo v2.5 (Rápido · 2x créditos)</option>
-                      <option value="eleven_flash_v2_5">⚡ Flash v2.5 (Ultra rápido · 2x créditos)</option>
+                      <option value="eleven_v3">Eleven v3</option><option value="eleven_turbo_v2_5">🚀 Turbo v2.5 (Rápido)</option>
+                      <option value="eleven_flash_v2_5">⚡ Flash v2.5 (Ultra rápido)</option>
                     </select>
                   </div>
                 </div>
@@ -539,9 +548,9 @@
                 </div>
               </div>
 
-              <!-- MODO DE LECTURA + AGRADECIMIENTO DE REGALOS -->
+              <!-- LECTURA DEL CHAT -->
               <div class="bg-bg/90 rounded-xl p-4 border border-white/10 space-y-3">
-                <div class="text-xs font-bold text-cyanNeon uppercase tracking-wider">Modo de lectura y agradecimientos</div>
+                <div class="text-xs font-bold text-cyanNeon uppercase tracking-wider">Lectura del chat y avisos</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-[11px] text-slate-400 mb-1">Cómo leer el chat</label>
@@ -551,15 +560,10 @@
                       <option value="msg_only">Solo el mensaje (hola)</option>
                     </select>
                   </div>
-                  <div>
-                    <label class="block text-[11px] text-slate-400 mb-1">Frase al agradecer regalo ({usuario}, {cantidad}, {regalo})</label>
-                    <input id="ttsGiftThanksTpl" type="text" value="¡Muchas gracias {usuario} por {cantidad} {regalo}!" class="w-full bg-card border border-white/10 rounded-lg px-2.5 py-2 text-xs text-white" />
-                  </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-200">
                   <label class="flex items-center gap-2 p-2 rounded-lg bg-card border border-white/5 cursor-pointer"><input id="chkTtsReadChat" type="checkbox" checked class="accent-cyanNeon" /> 💬 Leer mensajes del chat</label>
-                  <label class="flex items-center gap-2 p-2 rounded-lg bg-card border border-pinkNeon/30 cursor-pointer"><input id="chkTtsReadGift" type="checkbox" checked class="accent-pinkNeon" /> 🙏 Agradecer cada regalo</label>
                   <label class="flex items-center gap-2 p-2 rounded-lg bg-card border border-white/5 cursor-pointer"><input id="chkGiftDefaultSfx" type="checkbox" checked class="accent-amber-400" /> 🔊 Sonido beep en regalos</label>
                   <label class="flex items-center gap-2 p-2 rounded-lg bg-card border border-white/5 cursor-pointer"><input id="chkTtsReadFollow" type="checkbox" class="accent-cyanNeon" /> ⭐ Agradecer nuevos seguidores</label>
                   <label class="flex items-center gap-2 p-2 rounded-lg bg-card border border-white/5 cursor-pointer"><input id="chkTtsReadSub" type="checkbox" checked class="accent-emerald-400" /> 👑 Agradecer suscripciones</label>
@@ -570,7 +574,6 @@
 
                 <div class="grid grid-cols-3 gap-2 pt-1">
                   <div><label class="block text-[11px] text-slate-400 mb-1">Cooldown (s)</label><input id="ttsCooldownSec" type="number" min="0" max="60" value="0" class="w-full bg-card border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-cyanNeon font-bold" /></div>
-                  <div><label class="block text-[11px] text-slate-400 mb-1">Mín. monedas</label><input id="ttsMinCoins" type="number" min="0" value="0" class="w-full bg-card border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-amber-300 font-bold" /></div>
                   <div><label class="block text-[11px] text-slate-400 mb-1">Bloqueadas</label><input id="ttsBlockedWords" type="text" value="" class="w-full bg-card border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white" /></div>
                 </div>
               </div>
@@ -612,18 +615,6 @@
 
       <!-- TAB 4: ⚔️ BATALLA PK REAL EN TIEMPO REAL -->
       <section id="tab-batalla" class="tab-panel hidden space-y-4">
-        <div class="tp-card p-4 space-y-3">
-          <h2 class="font-bold">Comparar salas por regalos</h2>
-          <p class="text-xs text-slate-400">La batalla oficial se detecta al conectar el LIVE. Esta comparación suma las monedas de cada sala, sin multiplicadores oficiales. Tu cuenta va primero.</p>
-          <form id="multiForm" class="multi">
-            <select id="format" aria-label="Modalidad"><option value="1v1">1 vs 1</option><option value="2v2">2 vs 2</option><option value="1v2">1 vs 2</option><option value="2v1">2 vs 1</option><option value="1v3">1 vs 3</option><option value="3v1">3 vs 1</option><option value="ffa3">Individual · 3</option><option value="ffa4">Individual · 4</option></select>
-            <div id="roster"></div>
-            <button class="tp-btn-primary">Comparar</button>
-            <button type="button" id="resetPK">Revancha · reiniciar</button>
-            <button type="button" id="stopPK">Volver al LIVE</button>
-          </form>
-          <p role="status" id="multiStatus" class="text-xs text-cyanNeon"></p>
-        </div>
         <div class="tp-card rounded-2xl p-4 sm:p-5 space-y-4 border border-cyanNeon/20">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
@@ -651,7 +642,7 @@
           </div>
           <div class="tp-card rounded-2xl p-5">
             <div class="flex items-center justify-between mb-4"><h2 class="font-display text-sm font-bold text-pinkNeon">❤️ Top 10 Tap Tap (Likes)</h2><span id="rankTotalLikes" class="text-xs font-bold text-slate-300">0 ❤️</span></div>
-            <div id="rankLikesList" class="space-y-2.5"></div>
+            <p class="text-xs text-slate-400 mb-3">Total del LIVE arriba · Ranking por usuario desde la conexión.</p><div id="rankLikesList" class="space-y-2.5"></div>
           </div>
         </div>
       </section>
@@ -1037,7 +1028,6 @@
         ttsFunnyEffect: 'normal',
         tiktokVoice: 'es_mx_002',
         ttsChatMode: 'full',
-        ttsGiftThanksTpl: '¡Muchas gracias {usuario} por {cantidad} {regalo}!',
         edgeVoice: 'es-PE-CamilaNeural',
         seVoice: 'Mia',
         currentTtsAudio: null,
@@ -1049,16 +1039,14 @@
         fishApiKey: '',
         fishRefId: '',
         fishVoiceId: '',
-        fishModel: 's1',
+        fishModel: 's3-pro-free',
         ttsVolume: 0.85,
         ttsRate: 1.0,
         ttsPitch: 1.0,
         ttsCooldownSec: 0,
         ttsMaxChars: 140,
-        ttsMinCoins: 0,
         ttsUniqueVoice: true,
         ttsReadChat: true,
-        ttsReadGift: true,
         giftDefaultSfx: true,
         ttsReadFollow: false,
         ttsReadSub: true,
@@ -1156,11 +1144,14 @@
       function loadVoices() {
         if (!('speechSynthesis' in window)) return;
         voices = window.speechSynthesis.getVoices() || [];
-        const sel = null;
+        const sel = document.querySelector('#freeVoice');
         if (!sel) return;
+        const selected=sel.value||localStorage.getItem('tikshank_voice')||'';
         sel.innerHTML = '<option value="">Automática (Español)</option>';
         [...voices].sort((a, b) => (a.lang.startsWith('es') ? 0 : 1) - (b.lang.startsWith('es') ? 0 : 1))
           .forEach((v) => { const o = document.createElement('option'); o.value = v.voiceURI; o.textContent = `${v.name} (${v.lang})`; sel.appendChild(o); });
+        if(voices.some(v=>v.voiceURI===selected))sel.value=selected;
+        sel.onchange=()=>localStorage.setItem('tikshank_voice',sel.value);
       }
       if ('speechSynthesis' in window) { loadVoices(); window.speechSynthesis.onvoiceschanged = loadVoices; }
 
@@ -1225,202 +1216,6 @@
 
       let activeBufferSource = null;
 
-      async function playAudioBlob(blob, userKey = '') {
-        if(signal.aborted) return false;
-        if (!blob || blob.size < 100) {
-          setTtsDiag('⚠️ Audio vacío recibido del servidor');
-          return false;
-        }
-        const fp = getFunnyPlaybackParams(userKey);
-
-        // PRIMARY: Web Audio API (decodeAudioData) — 100% reliable on Android Chrome, iOS & PC with zero <audio> race conditions!
-        try {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) {
-            if (!audioCtx) audioCtx = new AC();
-            if (audioCtx.state === 'suspended') await audioCtx.resume();
-            const arrBuf = await blob.arrayBuffer();
-            const audioBuf = await audioCtx.decodeAudioData(arrBuf.slice(0));
-            return await new Promise((resolve) => {
-              let settled = false;
-              const finish = (ok) => {
-                if (settled) return;
-                settled = true;
-                clearTimeout(guard);
-                if (activeBufferSource === src) activeBufferSource = null;
-                resolve(ok);
-              };
-              if (activeBufferSource) {
-                try { activeBufferSource.stop(); } catch (_) {}
-              }
-              const src = audioCtx.createBufferSource();
-              const gain = audioCtx.createGain();
-              src.buffer = audioBuf;
-              src.playbackRate.value = fp.rate;
-              gain.gain.value = Math.max(0.05, Math.min(1.5, state.ttsVolume || 0.85));
-              src.connect(gain);
-              gain.connect(audioCtx.destination);
-              activeBufferSource = src;
-              state.currentTtsAudio = { pause: () => { try { src.stop(); } catch (_) {} } };
-              const guard = setTimeout(() => { try { src.stop(); } catch (_) {} finish(true); }, 20000);
-              src.onended = () => finish(true);
-              src.start(0);
-            });
-          }
-        } catch (webAudioErr) {
-          // Fall through to HTMLAudioElement fallback
-        }
-
-        // FALLBACK: HTMLAudioElement
-        const url = URL.createObjectURL(blob);
-        return new Promise((resolve) => {
-          let settled = false;
-          const finish = (ok) => {
-            if (settled) return;
-            settled = true;
-            clearTimeout(guard);
-            globalTtsAudio.onended = null;
-            globalTtsAudio.onerror = null;
-            try { URL.revokeObjectURL(url); } catch (_) {}
-            if (state.currentTtsAudio === globalTtsAudio) state.currentTtsAudio = null;
-            resolve(ok);
-          };
-          state.currentTtsAudio = globalTtsAudio;
-          globalTtsAudio.pause();
-          globalTtsAudio.src = url;
-          globalTtsAudio.volume = state.ttsVolume;
-          try {
-            globalTtsAudio.preservesPitch = fp.preservesPitch;
-            globalTtsAudio.mozPreservesPitch = fp.preservesPitch;
-            globalTtsAudio.webkitPreservesPitch = fp.preservesPitch;
-          } catch (_) {}
-          globalTtsAudio.playbackRate = fp.rate;
-          const guard = setTimeout(() => { try { globalTtsAudio.pause(); } catch (_) {} finish(true); }, 18000);
-          globalTtsAudio.onended = () => finish(true);
-          globalTtsAudio.onerror = () => finish(false);
-          const p = globalTtsAudio.play();
-          if (p && typeof p.catch === 'function') {
-            p.catch((err) => {
-              setTtsDiag('🔇 Error reproduciendo audio: ' + (err?.name || 'toca Activar Audio'));
-              finish(false);
-            });
-          }
-        });
-      }
-
-      async function playEdgeTts(text, userKey = '') {
-        try {
-          const res = await panelFetch('/api/tts/edge', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, voice: state.edgeVoice || 'es-PE-CamilaNeural', rate: state.ttsRate || 1.05 })
-          });
-          if (!res.ok) throw new Error('Edge ' + res.status);
-          return await playAudioBlob(await res.blob(), userKey);
-        } catch (_) {
-          return false;
-        }
-      }
-
-      async function playTikTokTts(text, userKey = '') {
-        try {
-          const res = await panelFetch('/api/tts/tiktok', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, voice: state.tiktokVoice || 'es_mx_002' })
-          });
-          if (!res.ok) throw new Error('TK ' + res.status);
-          return await playAudioBlob(await res.blob(), userKey);
-        } catch (_) {
-          return false;
-        }
-      }
-
-      async function playStreamElementsTts(text, userKey = '') {
-        for (const ep of ['/api/tts/streamlabs', '/api/tts/streamelements']) {
-          try {
-            const res = await panelFetch(ep, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text, voice: state.seVoice || 'Mia' })
-            });
-            if (!res.ok) continue;
-            return await playAudioBlob(await res.blob(), userKey);
-          } catch (_) {}
-        }
-        return false;
-      }
-
-      async function playGoogleTts(text, userKey = '') {
-        try {
-          const res = await panelFetch('/api/tts/google', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text, lang: state.googleAccent || 'es-PE' })
-          });
-          if (!res.ok) throw new Error('Google ' + res.status);
-          return await playAudioBlob(await res.blob(), userKey);
-        } catch (_) {
-          return false;
-        }
-      }
-
-      async function playFishAudio(text, userKey = '') {
-        try {
-          const res = await panelFetch('/api/tts/fish', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              text,
-              apiKey: state.fishApiKey.trim(),
-              referenceId: (state.fishRefId.trim() || state.fishVoiceId || ''),
-              model: state.fishModel || 's2.1-pro-free'
-            })
-          });
-          if (!res.ok) {
-            const errObj = await res.json().catch(() => ({}));
-            throw new Error(errObj.error || ('Fish ' + res.status));
-          }
-          return await playAudioBlob(await res.blob(), userKey);
-        } catch (err) {
-          const fmsg = err?.message || 'Fish Audio no disponible';
-          setTtsDiag('❌ ' + fmsg + ' → respaldo Google TTS');
-          toast(fmsg, 'pink');
-          return false;
-        }
-      }
-
-      async function playElevenLabs(text, userKey = '') {
-        const key = state.elApiKey.trim();
-        const vid = (state.elCustomVoiceId.trim() || state.elVoiceId);
-        try {
-          let res;
-          if (key) {
-            res = await panelFetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vid)}`, {
-              method: 'POST',
-              headers: { 'xi-api-key': key, 'Content-Type': 'application/json', Accept: 'audio/mpeg' },
-              body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2' })
-            });
-          } else {
-            res = await panelFetch('/api/tts/elevenlabs', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text, voiceId: vid })
-            });
-          }
-          if (!res.ok) {
-            const errObj = await res.json().catch(() => ({}));
-            throw new Error(errObj.error || ('ElevenLabs ' + res.status));
-          }
-          return await playAudioBlob(await res.blob(), userKey);
-        } catch (err) {
-          const msg = err?.message || 'ElevenLabs no disponible';
-          setTtsDiag('❌ ' + msg + ' → respaldo Google TTS');
-          toast(msg, 'pink');
-          return false;
-        }
-      }
-
       function buildSpeakBody(text) {
         const eng = state.ttsEngine || 'google';
         let voice = state.googleAccent || 'es-PE';
@@ -1428,7 +1223,7 @@
         if (eng === 'streamelements') voice = state.seVoice || 'Mia';
         else if (eng === 'fish') {
           voice = (state.fishRefId.trim() || state.fishVoiceId || '');
-          model = state.fishModel || 's1';
+          model = state.fishModel || 's3-pro-free';
         } else if (eng === 'elevenlabs') {
           voice = (state.elCustomVoiceId.trim() || state.elVoiceId || 'EXAVITQu4vr4xnSDxMaL');
           model = state.elModel || 'eleven_multilingual_v2';
@@ -1443,7 +1238,41 @@
         return JSON.stringify(Object.fromEntries(params));
       }
 
+      function speakFree(text,signal){
+        if(!window.speechSynthesis || !window.SpeechSynthesisUtterance){
+          setTtsDiag('Este navegador no ofrece voz. Selecciona Google.');
+          return false;
+        }
+        return new Promise(resolve=>{
+          const speech=new SpeechSynthesisUtterance(text);
+          const v=voices.find(x=>x.voiceURI===document.querySelector('#freeVoice').value)||voices.find(x=>/^es-PE/i.test(x.lang))||voices.find(x=>/^es/i.test(x.lang));
+          if(v)speech.voice=v;
+          speech.lang=v?.lang||'es-PE';
+          speech.volume=state.ttsVolume;
+          speech.rate=Number(state.ttsRate)||1;
+          let done=false;
+          function finish(ok){
+            if(done)return;
+            done=true;clearTimeout(timer);signal.removeEventListener('abort',cancel);
+            if(!signal.aborted)setTtsDiag(ok?'Voz del dispositivo · Listo':'Toca Activar audio o elige otra voz');
+            resolve(ok);
+          }
+          function cancel(){finish(false);speechSynthesis.cancel()}
+          const timer=setTimeout(cancel,35000);
+          signal.addEventListener('abort',cancel,{once:true});
+          speech.onend=()=>finish(true);
+          speech.onerror=()=>finish(false);
+          speech.onstart=()=>setTtsDiag('Leyendo con la voz del dispositivo');
+          try{speechSynthesis.resume();speechSynthesis.speak(speech)}catch{finish(false)}
+        });
+      }
+      function spokenName(label){
+        const clean=x=>String(x||'').normalize('NFKC').replace(/[^\p{L}\p{M} ]/gu,' ').replace(/[\uFE0F\u20E3]/g,'').replace(/\s+/g,' ').trim();
+        const [nick,handle]=String(label).split(/\s*\(@/);
+        return [clean(nick),clean(handle)].find(v=>/\p{L}/u.test(v))||'Usuario';
+      }
       async function playDirectStream(text, userKey, signal) {
+        if(state.ttsEngine==='browser')return speakFree(text,signal);
         const player = document.getElementById('ttsNativePlayer') || globalTtsAudio;
         const body=buildSpeakBody(text);
         const fp = getFunnyPlaybackParams(userKey);
@@ -1458,7 +1287,7 @@
           usedEngine = res.headers.get('X-TTS-Used') || state.ttsEngine;
           errReason = res.headers.get('X-TTS-Error') || '';
           if (!res.ok) {
-            setTtsDiag(`❌ Error del servidor TTS (${res.status})`);
+            const detail=await res.json().catch(()=>({}));setTtsDiag(detail.error||'Error de voz '+res.status);
             return false;
           }
           blob = await res.blob();
@@ -1666,7 +1495,7 @@
         const item = state.alertQueue.shift();
         document.getElementById('dashQueuePill').textContent = `Cola: ${state.alertQueue.length}`;
         if (stage) { stage.innerHTML = ''; stage.appendChild(buildAlertCardNode(item)); }
-        if (banner && state.activeTab !== 'dashboard') {
+        if (banner && !['dashboard','batalla','chat-pk'].includes(state.activeTab)) {
           banner.innerHTML = '';
           banner.appendChild(buildAlertCardNode(item));
           banner.classList.remove('hidden');
@@ -1682,7 +1511,7 @@
         const nick = user.replace('@', '');
         const msg = (act.message || '').replace('{nickname}', nick).replace('{username}', user).replace('{giftName}', act.giftName || 'Regalo').replace('{repeatCount}', String(repeatCount));
         playSound(act.preset, act.audioUrl);
-        if (act.useTts) enqueueTts(msg);
+        if (act.type!=='gift' && act.useTts) enqueueTts(msg.replaceAll(user,spokenName(user)).replaceAll(nick,spokenName(user)));
         if (act.screen === 'screen2' && typeof confetti === 'function') confetti({ particleCount: 55, spread: 70, origin: { y: 0.65 } });
         const giftObj = state.gifts.find((g) => g.name === act.giftName);
         const typeNames = { gift: 'GIFT ALERT', follow: 'FOLLOW ALERT', sub: 'SUB ALERT', like: 'LIKE ALERT', share: 'SHARE ALERT', join: 'JOIN ALERT', keyword: 'KEYWORD' };
@@ -1776,7 +1605,7 @@
             row.append(u, t); chatEl.appendChild(row);
           });
         }
-        if (typeof renderDualChats === 'function') renderDualChats();
+        if (state.activeTab==='chat-pk') window.renderDualChats?.();
 
         document.getElementById('rankTotalDiamonds').textContent = `${state.diamonds.toLocaleString('es-ES')} 🪙`;
         document.getElementById('rankTotalLikes').textContent = `${state.likes.toLocaleString('es-ES')} ❤️`;
@@ -1978,9 +1807,6 @@
             title: `¡${user} envió ${repeatCount}x ${gObj.name}! (+${total.toLocaleString('es-ES')} 🪙)`,
             duration: total >= 1000 ? 6 : 4
           });
-          if (total >= state.ttsMinCoins) {
-            enqueueTts((state.ttsGiftThanksTpl || '¡Muchas gracias {usuario} por {cantidad} {regalo}!').replace('{usuario}', user.replace(/\s*\(@[^)]+\)\s*$/g, '').replace('@', '').trim()).replace('{cantidad}', String(repeatCount)).replace('{regalo}', gObj.name), user, true);
-          }
         }
         renderCountersAndFeeds();
         renderBattleBoard();
@@ -2016,10 +1842,11 @@
           if (!pref || text.trim().toLowerCase().startsWith(pref)) {
             const cleanTxt = pref ? text.trim().slice(pref.length).trim() : text;
             if (cleanTxt) {
-              const cleanName = user.replace(/\s*\(@[^)]+\)\s*$/g, '').replace('@', '').trim() || 'Usuario';
-              let spoken = `${cleanName} dice ${cleanTxt}`;
+              const cleanName = spokenName(user);
+              const message=cleanTxt.replace(/@[\p{L}\p{N}_.]+/gu,handle=>spokenName(handle));
+              let spoken = `${cleanName} dice ${message}`;
               if (state.ttsChatMode === 'user_only') spoken = cleanName;
-              else if (state.ttsChatMode === 'msg_only') spoken = cleanTxt;
+              else if (state.ttsChatMode === 'msg_only') spoken = message;
               enqueueTts(spoken, user, false);
             }
           }
@@ -2049,6 +1876,8 @@
         filterNav.value=''; filterNav.oninput();
         if (!Object.hasOwn(TAB_TITLES,id)) return;
         state.activeTab = id;
+        if(id==='chat-pk')window.renderDualChats?.();
+        if(['batalla','chat-pk'].includes(id)) document.getElementById('globalAlertBanner').classList.add('hidden');
         document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===id?'page':'false'));
         if (id==='ganancias') window.refreshHistory?.();
         window.scrollTo(0,0);
@@ -2125,7 +1954,7 @@
 
         if (badgeEl) {
           if (players.length && battleData.active) {
-            badgeEl.textContent = battleData.multiMode ? 'COMPARACIÓN DE SALAS' : '🔴 BATALLA EN VIVO';
+            badgeEl.textContent = '🔴 BATALLA EN VIVO';
             badgeEl.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 animate-pulse';
           } else if (players.length) {
             badgeEl.textContent = '🏁 PARTIDA FINALIZADA';
@@ -2144,100 +1973,27 @@
             </div>
           `;
         } else {
-          const palette = [
-            { bg: 'linear-gradient(90deg,#00f2ea,#0ea5e9)', text: '#00f2ea', border: 'rgba(0,242,234,0.38)' },
-            { bg: 'linear-gradient(90deg,#fe2c55,#ec4899)', text: '#ff5277', border: 'rgba(254,44,85,0.38)' },
-            { bg: 'linear-gradient(90deg,#f59e0b,#fbbf24)', text: '#fbbf24', border: 'rgba(245,158,11,0.38)' },
-            { bg: 'linear-gradient(90deg,#a855f7,#6366f1)', text: '#c084fc', border: 'rgba(168,85,247,0.38)' }
-          ];
-          const customNames = (() => {
-            try { return JSON.parse(localStorage.getItem('tikpulse_host_aliases') || '{}'); } catch (_) { return {}; }
-          })();
-          const stripHandle = (raw) => String(raw || '').replace(/\s*\(@[^)]+\)\s*$/g, '').trim() || String(raw || '');
-
-          // Keep FIXED order from server (Index 0 = Connected Streamer, Index 1+ = Rivals) — NEVER swap positions!
-          const hosts = players.map((p, idx) => {
-            const rawName = stripHandle(p.name || '');
-            const isPlaceholder = rawName.startsWith('Rival') || rawName.startsWith('Anfitrión');
-            const displayName = (isPlaceholder && customNames[p.id]) ? customNames[p.id] : rawName;
-            return { ...p, displayName, isPlaceholder, slot: idx + 1 };
-          });
-
-          const maxScore = Math.max(1, ...hosts.map((h) => Number(h.score || 0)));
-          const isMulti = Boolean(battleData?.multiMode && !battleData.freeForAll);
-          const myHost = hosts[0];
-          const myScore = Number(myHost?.score || 0);
-          const rivals = hosts.slice(1);
-          const topRival = rivals.length ? [...rivals].sort((a, b) => Number(b.score || 0) - Number(a.score || 0))[0] : null;
-          const topRivalScore = Number(topRival?.score || 0);
-          const diffVsRival = isMulti
-            ? (Number(battleData.team1Total || 0) - Number(battleData.team2Total || 0))
-            : (myScore - topRivalScore);
-          const absDiff = Math.abs(diffVsRival);
-          const modeLabel = battleData.mode || (hosts.length === 2 ? '1 vs 1' : `${hosts.length} anfitriones`);
-
-          const statusPillHtml = diffVsRival < 0
-            ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pinkNeon/15 border border-pinkNeon/40 text-xs sm:text-sm font-extrabold text-pink-300">📉 Perdiendo por <span class="font-display text-white text-sm sm:text-base">${absDiff.toLocaleString('es-ES')} pts</span></div>`
-            : (diffVsRival > 0
-              ? `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-xs sm:text-sm font-extrabold text-emerald-300">🏆 Ganando por <span class="font-display text-white text-sm sm:text-base">+${absDiff.toLocaleString('es-ES')} pts</span></div>`
-              : `<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-xs sm:text-sm font-extrabold text-amber-300">🤝 Empate · <span class="font-display text-white">0 pts</span></div>`);
-
-          board.innerHTML = `
-            <div class="space-y-3.5">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                ${statusPillHtml}
-              ${isMulti ? '<span class="text-xs font-bold">Equipo 1 · '+Number(battleData.team1Total)+' &nbsp; / &nbsp; Equipo 2 · '+Number(battleData.team2Total)+'</span>' : ''}
-                <span class="text-[11px] text-slate-400 font-semibold">${esc(modeLabel)} · ${battleData.multiMode ? 'Monedas de regalos' : battleData.scoreSource === 'individual_tiktok' || battleData.scoreSource === 'individual_rooms' || battleData.scoreSource === 'individual_fanticket' ? 'Puntaje individual real' : (hosts.length >= 3 ? 'Barra PK TikTok (grupal)' : 'En tiempo real')}</span>
-              </div>
-
-              <div class="space-y-2.5">
-                ${hosts.map((h, i) => {
-                  const sc = Number(h.score || 0);
-                  const pct = Math.max(3, Math.round((sc / maxScore) * 100));
-                  const pal = isMulti ? (h.team === 1 ? palette[0] : palette[1]) : palette[i % palette.length];
-                  const isLeading = sc > 0 && sc === maxScore;
-                  const medal = isMulti ? (h.connected ? '🟢' : '🟡') : (i === 0 ? (isLeading ? '👑🏠' : '🏠') : (isLeading ? '👑⚔️' : '⚔️'));
-                  const editBtn = h.isPlaceholder
-                    ? `<button type="button" data-rename-host="${esc(h.id)}" title="Escribir nombre del rival" class="text-[11px] px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-300 shrink-0">✏️</button>`
-                    : '';
-                  return `
-                    <div class="p-3.5 rounded-2xl bg-card/95 space-y-2 shadow" style="border:1px solid ${pal.border}">
-                      <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2 min-w-0">
-                          <span class="text-sm shrink-0">${medal}</span>
-                          <span class="text-sm font-extrabold text-white truncate">${isMulti?'E'+h.team+' · ':''}${esc(h.displayName)}</span>
-                          ${editBtn}
-                        </div>
-                        <span class="font-display text-xl sm:text-2xl font-extrabold shrink-0" style="color:${pal.text}">${sc.toLocaleString('es-ES')} <span class="text-xs font-bold opacity-85">pts</span></span>
-                      </div>
-                      <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden">
-                        <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${pal.bg}"></div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-
-              <div class="rounded-2xl bg-bg/95 border border-white/15 p-3.5 text-center space-y-0.5">
-                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${diffVsRival < 0 ? 'Perdiendo por' : (diffVsRival > 0 ? 'Ganando por' : 'Diferencia de puntos')}</div>
-                <div class="font-display text-2xl sm:text-3xl font-extrabold ${diffVsRival < 0 ? 'text-pink-400' : (diffVsRival > 0 ? 'text-cyanNeon' : 'text-amber-300')}">
-                  ${diffVsRival === 0 ? '0 pts' : `${diffVsRival > 0 ? '+' : ''}${absDiff.toLocaleString('es-ES')} pts`}
-                </div>
-              </div>
-            </div>
-          `;
-
-          board.querySelectorAll('[data-rename-host]').forEach((btn) => {
-            btn.addEventListener('click', () => {
-              const hid = btn.getAttribute('data-rename-host');
-              const val = prompt('Escribe el nombre de TikTok de este anfitrión (ej: LUMIAN MG🐸🛡️):', customNames[hid] || '');
-              if (val && val.trim()) {
-                customNames[hid] = val.trim().slice(0, 48);
-                try { localStorage.setItem('tikpulse_host_aliases', JSON.stringify(customNames)); } catch (_) {}
-                renderRealBattlePanel(battleData);
-              }
-            });
-          });
+          const teams=!!battleData.pairs;
+          const max=Math.max(1,...players.map(p=>Number(p.score)||0));
+          const pts=v=>v==null?'Pendiente':Number(v).toLocaleString('es-PE')+' pts';
+          const row=(p,i)=>{
+            const color=['#ffd16d','#ff7369','#91dbff','#c5a1ff'][i%4];
+            return `<div class="pkRow" style="--ink:${color}"><div><b>${esc(p.name||'Anfitrión')} ${p.isOwner?' · Tú':''}</b><strong>${pts(p.score)}</strong></div><progress value="${Number(p.score)||0}" max="${max}"></progress></div>`;
+          };
+          let summary='Esperando puntos individuales';
+          const complete=players.every(p=>p.score!=null);
+          if(complete && players.length>1){
+            const scores=teams?[1,2].map(t=>players.filter(p=>p.team===t).reduce((a,p)=>a+Number(p.score),0)):players.map(p=>Number(p.score));
+            const lead=Math.max(...scores);
+            const names=scores.flatMap((v,i)=>v===lead?[teams?'Equipo '+(i+1):players[i].name]:[]);
+            summary=(names.length>1?'Empate':(battleData.active?'Lidera · ':'Primer lugar · ')+names[0])+' · '+pts(lead);
+          }
+          board.innerHTML=`<div class="pkSummary"><b>${esc(battleData.mode)}</b><span>${esc(summary)}</span></div>`+
+            (teams?[1,2].map(t=>{
+              const group=players.filter(p=>p.team===t);
+              const total=group.every(p=>p.score!=null)?pts(group.reduce((a,p)=>a+Number(p.score),0)):'Pendiente';
+              return '<h3 class="pkTeam">Equipo '+t+' · '+total+'</h3>'+group.map(p=>row(p,t-1)).join('');
+            }).join(''):players.map(row).join(''));
         }
 
         const maxUserPts = Math.max(1, Number(matchTopUsers[0]?.coins || 1));
@@ -2325,10 +2081,11 @@
             state.likes = 0; state.follows = 0; state.diamonds = 0; state.shares = 0; state.subs = 0;
             state.topLikes = []; state.topDiamonds = [];
           }
+          if (this.lastRoomId && incomingRoom && this.lastRoomId!==incomingRoom){state.chats=[];state.rivalChats=[];stopVoice(true)}
           if (incomingRoom) this.lastRoomId = incomingRoom;
           if (incomingUser) this.lastUsername = incomingUser;
           const s = syncData.stats || {};
-          state.likes = Math.max(state.likes, Number(s.likes || 0));
+          state.likes = Number(s.likes || 0);
           state.viewers = Number(s.viewers || 0);
           state.follows = Math.max(state.follows, Number(s.follows || 0));
           state.diamonds = Math.max(state.diamonds, Number(s.coins ?? s.diamonds ?? 0));
@@ -2367,12 +2124,13 @@
             time: d.time || ''
           });
           if (state.rivalChats.length > 100) state.rivalChats.pop();
-          if (typeof renderDualChats === 'function') renderDualChats();
+          if (state.activeTab==='chat-pk') window.renderDualChats?.();
         },
         onRivalStatus(d) {
           const stEl = document.getElementById('dualRivalStatus');
           const discBtn = document.getElementById('btnDisconnectRival');
           if (!stEl) return;
+          if(d?.connecting){state.rivalChats=[];window.renderDualChats?.()}
           if (d && d.connected) {
             stEl.textContent = `🟢 ${d.displayName || d.username || 'Rival'}`;
             stEl.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 truncate';
@@ -2408,22 +2166,14 @@
           } else {
             if (state.giftDefaultSfx) playSound(total >= 500 ? 'fanfare' : 'coin', null);
             queueAlert({ screen: total >= 1000 ? 'screen2' : 'screen1', badgeLabel: 'GIFT ALERT', emoji: gObj.emoji || '🎁', img: gObj.img || '', title: `¡${user} envió ${repeatCount}x ${gObj.name}! (+${total.toLocaleString('es-ES')} 🪙)`, duration: total >= 1000 ? 6 : 4 });
-            if (state.ttsReadGift && total >= state.ttsMinCoins) {
-              enqueueTts((state.ttsGiftThanksTpl || '¡Muchas gracias {usuario} por {cantidad} {regalo}!').replace('{usuario}', user.replace(/\s*\(@[^)]+\)\s*$/g, '').replace('@', '').trim()).replace('{cantidad}', String(repeatCount)).replace('{regalo}', gObj.name), user, true);
-            }
           }
           renderCountersAndFeeds();
         },
         onLike(d) {
           if (!d) return;
-          const add = Number(d.likeCount || 1);
-          const realTotal = Number(d.totalLikeCount || 0);
-          if (realTotal > 0) state.likes = realTotal;
-          else state.likes += add;
-          const u = d.user || '@user';
-          const row = state.topLikes.find((x) => x.user === u);
-          if (row) row.val += add; else state.topLikes.push({ user: u, val: add });
-          renderCountersAndFeeds();
+          state.likes=Number(d.totalLikeCount)||state.likes+Number(d.likeCount||0);
+          document.getElementById('cntLikes').textContent=state.likes.toLocaleString('es-ES');
+          document.getElementById('rankTotalLikes').textContent=state.likes.toLocaleString('es-ES')+' ❤️';
         },
         onFollow(d) {
           const user = (d && d.user) || '@user';
@@ -2431,7 +2181,7 @@
           state.activity.unshift({ kind: 'follow', user, text: 'empezó a seguirte ⭐' });
           const matched = state.actions.find((a) => a.enabled && a.type === 'follow');
           if (matched) runAction(matched, user, 1);
-          else if (state.ttsReadFollow) enqueueTts(`${user.replace('@', '')} empezó a seguirte`, user);
+          else if (state.ttsReadFollow) enqueueTts(`${spokenName(user)} empezó a seguirte`, user);
           renderCountersAndFeeds();
         },
         onShare(d) {
@@ -2441,7 +2191,7 @@
           state.activity.unshift({ kind: 'follow', user, text: 'compartió el LIVE 🔁' });
           const matched = state.actions.find((a) => a.enabled && a.type === 'share');
           if (matched) runAction(matched, user, 1);
-          else if (state.ttsReadShare) enqueueTts(`${user.replace('@', '')} compartió el directo`, user);
+          else if (state.ttsReadShare) enqueueTts(`${spokenName(user)} compartió el directo`, user);
           renderCountersAndFeeds();
         },
         onJoin(d) {
@@ -2451,7 +2201,7 @@
           state.activity.unshift({ kind: 'join', user, text: 'entró al LIVE 👋' });
           const matched = state.actions.find((a) => a.enabled && a.type === 'join');
           if (matched) runAction(matched, user, 1);
-          else if (state.ttsReadJoin) enqueueTts(`${user.replace('@', '')} entró al directo`, user);
+          else if (state.ttsReadJoin) enqueueTts(`${spokenName(user)} entró al directo`, user);
           renderCountersAndFeeds();
         },
         onSub(d) {
@@ -2460,7 +2210,7 @@
           state.activity.unshift({ kind: 'sub', user, text: 'se acaba de SUSCRIBIR 👑' });
           const matched = state.actions.find((a) => a.enabled && a.type === 'sub');
           if (matched) runAction(matched, user, 1);
-          else if (state.ttsReadSub) enqueueTts(`¡Gracias ${user.replace('@', '')} por suscribirte!`, user);
+          else if (state.ttsReadSub) enqueueTts(`¡Gracias ${spokenName(user)} por suscribirte!`, user);
           renderCountersAndFeeds();
         },
         onViewers(d) {
@@ -2622,17 +2372,12 @@
       // TTS listeners
       document.querySelectorAll('[data-tts-engine]').forEach((b) => {
         b.addEventListener('click', () => {
-          state.ttsEngine = b.getAttribute('data-tts-engine');
-          document.querySelectorAll('[data-tts-engine]').forEach((x) => x.classList.toggle('active', x === b));
-          document.getElementById('boxStreamElements')?.classList.toggle('hidden', state.ttsEngine !== 'streamelements');
-          document.getElementById('boxGoogleTts')?.classList.toggle('hidden', state.ttsEngine !== 'google');
-          document.getElementById('boxFishAudio')?.classList.toggle('hidden', state.ttsEngine !== 'fish');
-          document.getElementById('boxElevenLabs')?.classList.toggle('hidden', state.ttsEngine !== 'elevenlabs');
+          applyTtsEngineUi(b.dataset.ttsEngine);
           try { localStorage.setItem('tikpulse_tts_engine', state.ttsEngine); } catch (_) {}
         });
       });
       function applyTtsEngineUi(eng) {
-        state.ttsEngine = eng || 'browser';
+        state.ttsEngine = eng || 'browser';document.querySelector('#freeVoice').hidden=state.ttsEngine!=='browser';
         document.querySelectorAll('[data-tts-engine]').forEach((x) => x.classList.toggle('active', x.getAttribute('data-tts-engine') === state.ttsEngine));
           document.getElementById('boxStreamElements')?.classList.toggle('hidden', state.ttsEngine !== 'streamelements');
         document.getElementById('boxGoogleTts')?.classList.toggle('hidden', state.ttsEngine !== 'google');
@@ -2641,7 +2386,7 @@
       }
       try {
         const savedEng = localStorage.getItem('tikpulse_tts_engine');
-        applyTtsEngineUi(['google', 'streamelements', 'fish', 'elevenlabs'].includes(savedEng) ? savedEng : 'google');
+        applyTtsEngineUi(['browser','google', 'streamelements', 'fish', 'elevenlabs'].includes(savedEng) ? savedEng : ('speechSynthesis' in window?'browser':'google'));
       } catch (_) { applyTtsEngineUi('google'); }
       const chatModeSel = document.getElementById('ttsChatMode');
       if (chatModeSel) {
@@ -2651,18 +2396,7 @@
         });
         try {
           const savedCm = localStorage.getItem('tikpulse_tts_chat_mode');
-          if (savedCm) { state.ttsChatMode = savedCm; chatModeSel.value = savedCm; }
-        } catch (_) {}
-      }
-      const giftThanksInp = document.getElementById('ttsGiftThanksTpl');
-      if (giftThanksInp) {
-        giftThanksInp.addEventListener('input', (e) => {
-          state.ttsGiftThanksTpl = e.target.value;
-          try { localStorage.setItem('tikpulse_tts_gift_thanks', state.ttsGiftThanksTpl); } catch (_) {}
-        });
-        try {
-          const savedGt = localStorage.getItem('tikpulse_tts_gift_thanks');
-          if (savedGt) { state.ttsGiftThanksTpl = savedGt; giftThanksInp.value = savedGt; }
+          if (['user_only','msg_only','full'].includes(savedCm)) { state.ttsChatMode = savedCm; chatModeSel.value = savedCm; }
         } catch (_) {}
       }
       document.getElementById('googleAccentSelect').addEventListener('change', (e) => { state.googleAccent = e.target.value; });
@@ -2697,7 +2431,7 @@
         try { localStorage.setItem('tikpulse_fish_model', state.fishModel); } catch (_) {}
       });
       document.getElementById('btnTestFishVoice').addEventListener('click', () => {
-        state.ttsEngine = 'fish';
+        applyTtsEngineUi('fish');
         try { localStorage.setItem('tikpulse_tts_engine', 'fish'); } catch (_) {}
         document.querySelectorAll('[data-tts-engine]').forEach((x) => x.classList.toggle('active', x.getAttribute('data-tts-engine') === 'fish'));
         document.getElementById('boxStreamElements')?.classList.add('hidden');
@@ -2713,7 +2447,7 @@
         const savedFishRef = localStorage.getItem('tikpulse_fish_ref_id');
         if (savedFishRef) { state.fishRefId = savedFishRef; document.getElementById('fishRefId').value = savedFishRef; }
         const savedFishModel = localStorage.getItem('tikpulse_fish_model');
-        if (savedFishModel) { state.fishModel = savedFishModel; document.getElementById('fishModelSelect').value = savedFishModel; }
+        if (['s3-pro-free','s3-pro','s2-pro','s1'].includes(savedFishModel)) { state.fishModel = savedFishModel; document.getElementById('fishModelSelect').value = savedFishModel; }
       } catch (_) {}
       document.getElementById('elVoiceSelect').addEventListener('change', (e) => { state.elVoiceId = e.target.value; });
       document.getElementById('elModelSelect')?.addEventListener('change', (e) => {
@@ -2721,7 +2455,7 @@
         try { localStorage.setItem('tikpulse_el_model', state.elModel); } catch (_) {}
       });
       document.getElementById('btnTestElVoice')?.addEventListener('click', () => {
-        state.ttsEngine = 'elevenlabs';
+        applyTtsEngineUi('elevenlabs');
         try { localStorage.setItem('tikpulse_tts_engine', 'elevenlabs'); } catch (_) {}
         document.querySelectorAll('[data-tts-engine]').forEach((x) => x.classList.toggle('active', x.getAttribute('data-tts-engine') === 'elevenlabs'));
         document.getElementById('boxStreamElements')?.classList.add('hidden');
@@ -2746,7 +2480,7 @@
           if (inp) inp.value = savedVid;
         }
         const savedElModel = localStorage.getItem('tikpulse_el_model');
-        if (savedElModel) {
+        if (['eleven_multilingual_v2','eleven_flash_v2_5','eleven_turbo_v2_5','eleven_v3'].includes(savedElModel)) {
           state.elModel = savedElModel;
           const ms = document.getElementById('elModelSelect');
           if (ms) ms.value = savedElModel;
@@ -2812,13 +2546,11 @@
         });
       })();
       document.getElementById('ttsCooldownSec').addEventListener('input', (e) => { state.ttsCooldownSec = Math.max(0, Number(e.target.value) || 0); });
-      document.getElementById('ttsMinCoins').addEventListener('input', (e) => { state.ttsMinCoins = Math.max(0, Number(e.target.value) || 0); });
       document.getElementById('chkStripEmojis').addEventListener('change', (e) => { state.stripEmojis = e.target.checked; });
       function saveTtsPrefs() {
         try {
           localStorage.setItem('tikpulse_tts_prefs_v1', JSON.stringify({
             ttsReadChat: state.ttsReadChat,
-            ttsReadGift: state.ttsReadGift,
             giftDefaultSfx: state.giftDefaultSfx,
             ttsReadFollow: state.ttsReadFollow,
             ttsReadSub: state.ttsReadSub,
@@ -2836,7 +2568,7 @@
           if (!p) return;
           Object.assign(state, p);
           const map = {
-            chkTtsReadChat: 'ttsReadChat', chkTtsReadGift: 'ttsReadGift', chkGiftDefaultSfx: 'giftDefaultSfx',
+            chkTtsReadChat: 'ttsReadChat', chkGiftDefaultSfx: 'giftDefaultSfx',
             chkTtsReadFollow: 'ttsReadFollow', chkTtsReadSub: 'ttsReadSub', chkTtsReadShare: 'ttsReadShare',
             chkTtsReadJoin: 'ttsReadJoin', chkUniqueVoice: 'ttsUniqueVoice', chkStripEmojis: 'stripEmojis'
           };
@@ -2844,7 +2576,7 @@
         } catch (_) {}
       })();
       [
-        ['chkTtsReadChat', 'ttsReadChat'], ['chkTtsReadGift', 'ttsReadGift'], ['chkGiftDefaultSfx', 'giftDefaultSfx'],
+        ['chkTtsReadChat', 'ttsReadChat'], ['chkGiftDefaultSfx', 'giftDefaultSfx'],
         ['chkTtsReadFollow', 'ttsReadFollow'], ['chkTtsReadSub', 'ttsReadSub'], ['chkTtsReadShare', 'ttsReadShare'],
         ['chkTtsReadJoin', 'ttsReadJoin']
       ].forEach(([id, key]) => {
@@ -2862,7 +2594,7 @@
             if (!audioCtx) audioCtx = new AC();
             if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
           }
-          if (!mobileAudioUnlocked) {
+          if (!mobileAudioUnlocked && !state.ttsSpeaking) {
             mobileAudioUnlocked = true;
             const player = document.getElementById('ttsNativePlayer') || globalTtsAudio;
             try {
@@ -2870,7 +2602,7 @@
               player.volume = 0.01;
               const up = player.play();
               if (up && typeof up.then === 'function') {
-                up.then(() => { player.pause(); player.currentTime = 0; player.volume = state.ttsVolume || 0.85; }).catch(() => {});
+                up.then(() => { if(player.src!==SILENT_WAV)return;player.pause(); player.currentTime = 0; player.volume = state.ttsVolume || 0.85; }).catch(() => {});
               }
             } catch (_) {}
             if (audioCtx) {
@@ -3027,7 +2759,7 @@
           if (fBadge) {
             const fcCount = Number(d.fishClonedCount || 0);
             fBadge.textContent = d.hasFishKey
-              ? (fcCount > 0 ? `✅ API activa · ${fcCount} ${fcCount === 1 ? 'voz clonada' : 'voces clonadas'}` : '✅ API activa')
+              ? (fcCount > 0 ? `Clave configurada · ${fcCount} ${fcCount === 1 ? 'voz clonada' : 'voces clonadas'}` : 'Clave configurada')
               : '⚠️ Agrega FISH_API_KEY';
             fBadge.className = d.hasFishKey
               ? 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold'
@@ -3037,7 +2769,7 @@
           if (eBadge) {
             const cCount = Number(d.clonedCount || 0);
             eBadge.textContent = d.hasElevenLabsKey
-              ? (cCount > 0 ? `✅ API activa · ${cCount} ${cCount === 1 ? 'voz clonada' : 'voces clonadas'}` : '✅ API activa')
+              ? (cCount > 0 ? `Clave configurada · ${cCount} ${cCount === 1 ? 'voz clonada' : 'voces clonadas'}` : 'Clave configurada')
               : '⚠️ Agrega ELEVENLABS_API_KEY';
             eBadge.className = d.hasElevenLabsKey
               ? 'text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold'
@@ -3391,6 +3123,8 @@
 
       if(socket.connected)tryResume();
       socket.on('connect', () => {
+        const rival=sessionStorage.getItem('rivalUser');
+        if(rival)socket.emit('rival:connect',{token:getToken(),username:rival});
         if(socket.recovered!==true && !localStorage.getItem('tikpulse_live_user')) socket.emit('room:join',{token:getToken()}); else if(socket.recovered!==true) tryResume();
       });
 
@@ -3427,6 +3161,7 @@
 
       socket.on('tiktok:status', (d) => {
         liveConnected = Boolean(d && d.connected);
+        if(d?.streamEnded)localStorage.removeItem('tikpulse_live_user');
         if (liveConnected && d.username) localStorage.setItem('tikpulse_live_user', String(d.username).replace(/^@/, ''));
         showBanner(liveConnected ? `✅ Conectado EN VIVO a ${d.username}` : `Desconectado de ${d.username || ''}`, liveConnected);
         if (d && d.streamEnded && window.__tikpulseLive && window.__tikpulseLive.onStreamEnd) window.__tikpulseLive.onStreamEnd();
@@ -3448,40 +3183,7 @@
       socket.on('tiktok:sub', (d) => window.__tikpulseLive && window.__tikpulseLive.onSub(d));
       socket.on('tiktok:viewers', (d) => window.__tikpulseLive && window.__tikpulseLive.onViewers(d));
       socket.on('tiktok:gifts_catalog', (list) => window.__tikpulseApplyLiveGifts && window.__tikpulseApplyLiveGifts(list));
-      let comparing=false, official=null;
-      const format=document.querySelector('#format'),roster=document.querySelector('#roster'),notice=document.querySelector('#multiStatus');
-      function drawRoster(){
-        const old=Array.from(roster.children,x=>x.value);
-        roster.replaceChildren();
-        const f=format.value, solo=f.startsWith('ffa'), n=solo?Number(f[3]):Number(f[0])+Number(f[2]);
-        for(let i=0;i<n;i++){
-          const field=document.createElement('input');
-          field.placeholder=solo?'@usuario '+(i+1):'Equipo '+(i<Number(f[0])?1:2)+' · @usuario '+(i+1);
-          field.setAttribute('aria-label',field.placeholder);
-          field.required=true;field.maxLength=33;
-          field.value=old[i]||(!i?savedUser:'');
-          roster.append(field);
-        }
-      }
-      format.onchange=drawRoster;drawRoster();
-      document.querySelector('#multiForm').onsubmit=e=>{
-        e.preventDefault();
-        const users=Array.from(roster.children,x=>x.value.trim().replace(/^@/,'').toLowerCase());
-        if(new Set(users).size!==users.length || users.some(x=>!/^[a-z0-9._]{2,32}$/.test(x))){
-          notice.textContent='Usa cuentas diferentes y revisa los nombres.';return;
-        }
-        if(!socket.connected){notice.textContent='Sin conexión al servidor';return;}
-        notice.textContent='Conectando salas…';
-        socket.emit('battle:multi_connect',{token:getToken(),users,format:format.value});
-      };
-      document.querySelector('#resetPK').onclick=()=>{if(comparing && confirm('¿Reiniciar los puntos de esta comparación?'))socket.emit('battle:multi_reset_scores',{token:getToken()})};
-      document.querySelector('#stopPK').onclick=()=>socket.emit('battle:multi_disconnect',{token:getToken()});
-      socket.on('tiktok:battle_update',d=>{official=d;if(!comparing)window.__tikpulseLive?.onBattleUpdate(d)});
-      socket.on('battle:multi_update',d=>{
-        comparing=!!d.active;
-        notice.textContent=comparing?d.players.map(h=>h.username+' · '+h.statusText).join('  /  '):'Comparación cerrada';
-        window.__tikpulseLive?.onBattleUpdate(comparing?d:official||d);
-      });
+      socket.on('tiktok:battle_update',d=>window.__tikpulseLive?.onBattleUpdate(d));
       socket.on('tiktok:rival_chat', (d) => window.__tikpulseLive && window.__tikpulseLive.onRivalChat && window.__tikpulseLive.onRivalChat(d));
       socket.on('tiktok:rival_status', (d) => window.__tikpulseLive && window.__tikpulseLive.onRivalStatus && window.__tikpulseLive.onRivalStatus(d));
       socket.on('tiktok:earnings_update', (d) => window.__tikpulseOnEarnings && window.__tikpulseOnEarnings(d));
@@ -3492,15 +3194,17 @@
       if (rivalForm && rivalInp) {
         rivalForm.addEventListener('submit', (e) => {
           e.preventDefault();
-          const u = rivalInp.value.replace(/^@/, '').trim();
+          const u = rivalInp.value.trim().replace(/^https?:\/\/(?:www\.)?tiktok\.com\//i,'').replace(/^@/,'').split(/[/?#]/)[0];
           if (!u) return;
 
+          rivalInp.value=u; sessionStorage.setItem('rivalUser',u);
           socket.emit('rival:connect', { username: u, token: getToken() });
         });
       }
       if (rivalDiscBtn) {
         rivalDiscBtn.addEventListener('click', () => {
 
+          sessionStorage.removeItem('rivalUser');
           socket.emit('rival:disconnect', { token: getToken() });
         });
       }

@@ -19,7 +19,6 @@ const scriptHashes=['login.html','panel.html','public/overlay.html','public/barr
   return Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g),m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'");
 }).join(' ');
 const ALLOWED_ORIGIN = (process.env.ALLOWED_ORIGIN || '').trim();
-const {lineup}=require('./battle');
 const MAX_ACTIVE_ROOMS = Math.max(1, Number(process.env.MAX_ACTIVE_ROOMS) || 5);
 const USERNAME_RE = /^[a-zA-Z0-9._]{2,32}$/;
 const TOKEN_RE = /^[a-zA-Z0-9_-]{4,64}$/;
@@ -35,9 +34,7 @@ app.use((req, res, next) => {
 });
 
 app.disable('x-powered-by');
-const HOST = (process.env.RENDER && ALLOWED_ORIGIN && process.env.PANEL_SECRET)
-  ? '0.0.0.0'
-  : (ALLOWED_ORIGIN ? '0.0.0.0' : '127.0.0.1');
+const HOST = ALLOWED_ORIGIN ? '0.0.0.0' : '127.0.0.1';
 function allowed(req) {
   const host = req.headers.host;
   const origin = req.headers.origin;
@@ -161,10 +158,10 @@ app.post('/api/tts/speak', async (req, res) => {
       if (!process.env.FISH_API_KEY) {
         errNote = 'Falta FISH_API_KEY en el servidor';
       } else {
-        const allowedModels = new Set(['s2.1-pro-free', 's2.1-pro', 's2-pro', 's1', 'speech-1.6', 'speech-1.5']);
-        const fishModel = allowedModels.has(model) ? model : 's2.1-pro-free';
+        const allowedModels = new Set(['s3-pro','s3-pro-free','s2.1-pro-free', 's2.1-pro', 's2-pro', 's1', 'speech-1.6', 'speech-1.5']);
+        const fishModel = allowedModels.has(model) ? model : 's3-pro-free';
         const refId = voice.replace(/[^a-zA-Z0-9_-]/g, '');
-        const payload = { text, format: 'mp3', latency: 'balanced', normalize: true };
+        const payload = { text, format:'mp3' };
         if (refId) payload.reference_id = refId;
         const up = await fetch('https://api.fish.audio/v1/tts', {
           method: 'POST',
@@ -176,7 +173,7 @@ app.post('/api/tts/speak', async (req, res) => {
           body: JSON.stringify(payload),
           signal: AbortSignal.timeout(9000)
         });
-        if (up.ok) {
+        if (up.ok && !/json|text\//i.test(up.headers.get('content-type')||'')) {
           audioBuf = Buffer.from(await up.arrayBuffer());
           usedEngine = `fish(${fishModel})`;
         } else {
@@ -199,7 +196,7 @@ app.post('/api/tts/speak', async (req, res) => {
         const envElModel = String(process.env.ELEVENLABS_MODEL_ID || 'eleven_multilingual_v2').trim();
         const elModel = allowedElModels.has(model) ? model : (allowedElModels.has(envElModel) ? envElModel : 'eleven_multilingual_v2');
         const voiceSettings = {
-          stability: 0.45,
+          stability: elModel==='eleven_v3'?0.5:0.45,
           similarity_boost: 0.78,
           use_speaker_boost: true
         };
@@ -214,11 +211,11 @@ app.post('/api/tts/speak', async (req, res) => {
           body: JSON.stringify({
             text,
             model_id: elModel,
-            voice_settings: voiceSettings
+            voice_settings: elModel==='eleven_v3'?{stability:0.5}:voiceSettings
           }),
           signal: AbortSignal.timeout(12000)
         });
-        if (up.ok) {
+        if (up.ok && !/json|text\//i.test(up.headers.get('content-type')||'')) {
           audioBuf = Buffer.from(await up.arrayBuffer());
           usedEngine = `elevenlabs(${elModel})`;
         } else {
@@ -279,6 +276,9 @@ app.post('/api/tts/speak', async (req, res) => {
     errNote = e?.message || 'Timeout';
   }
 
+  if(['fish','elevenlabs'].includes(engine) && (!audioBuf||audioBuf.length<100)){
+    return res.status(502).json({error:errNote.startsWith('Falta')?errNote:engine+' no disponible. Revisa clave, saldo, modelo e ID de voz. '+(errNote.match(/\b[45]\d\d\b/)?.[0]||'')});
+  }
   // Fallback to Google TTS MP3 if primary failed
   if (!audioBuf || audioBuf.length < 100) {
     try {
@@ -309,7 +309,7 @@ async function fetchElevenLabsClonedVoices(forceRefresh = false) {
     return elVoicesCache.voices;
   }
   try {
-    const up = await fetch('https://api.elevenlabs.io/v1/voices', {
+    const up = await fetch('https://api.elevenlabs.io/v2/voices?page_size=100', {
       headers: { 'xi-api-key': apiKey },
       signal: AbortSignal.timeout(6000)
     });
@@ -431,7 +431,7 @@ app.get('/api/tts/voices', async (req, res) => {
     mergedFish.push(v);
   }
   if (!mergedFish.length) {
-    mergedFish.push({ name: '🐟 Voz por defecto Fish Audio (s2.1)', id: '' });
+    mergedFish.push({ name: '🐟 Voz predeterminada de Fish Audio', id: '' });
   }
 
   res.json({
@@ -489,12 +489,12 @@ app.post('/api/tts/fish', async (req, res) => {
 
   const text = String(req.body?.text || '').trim().slice(0, 260);
   const referenceId = String(req.body?.referenceId || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
-  const allowedModels = new Set(['s2.1-pro-free', 's2.1-pro', 's2-pro', 's1', 'speech-1.6', 'speech-1.5']);
+  const allowedModels = new Set(['s3-pro','s3-pro-free','s2.1-pro-free', 's2.1-pro', 's2-pro', 's1', 'speech-1.6', 'speech-1.5']);
   const reqModel = String(req.body?.model || 's2.1-pro-free').trim();
   const model = allowedModels.has(reqModel) ? reqModel : 's2.1-pro-free';
   if (!text) return res.status(400).json({ error: 'Texto vacío' });
 
-  const payload = { text, format: 'mp3', latency: 'balanced', normalize: true };
+  const payload = { text, format:'mp3' };
   if (referenceId) payload.reference_id = referenceId;
 
   try {
@@ -925,11 +925,75 @@ function serializeRoomStats(rs) {
   };
 }
 
+// v3 uses keyed armies, teamUser scores and anchor wrappers.
+// Keep a snapshot by TikTok id, never by display name or by gift price.
+function updatePK(rs,d,start){
+  const id=safeId(d.battleId || d.battleSettings?.battleId || rs.battle.battleId);
+  const action=Number(d.action);
+  if(start && [1,2,3,7,8,9].includes(action)) return;
+  const finish=start && [5,6].includes(action);
+  if(finish && id && rs.battle.battleId && rs.battle.battleId!==id)return;
+  if((id && rs.battle.battleId!==id) || (action===4 && !rs.battle.active)){
+    parseBattleStart(rs,{battleId:id});
+  }
+  const b=rs.battle;
+  const pk=b.official ||= new Map();
+  const tick=Number(d.updateBattleScoreTime||0);
+  if(!start && tick>0 && b.lastTick>tick)return;
+  if(tick>0)b.lastTick=tick;
+  if(!start && b.status===2)return;
+  b.hasLiveArmies=true;
+  const entries=x=>x instanceof Map?[...x]:Array.isArray(x)?x.map(v=>[v.key,v.value??v]):Object.entries(x||{});
+  function put(raw,score,team,user){
+    const uid=safeId(raw);
+    if(!uid||uid==='0')return;
+    const h=pk.get(uid)||{id:uid,score:null};
+    if(user){
+      rememberUser(rs,user,uid);
+      h.name=parseUserLabel(user,'');
+      if(user.displayId && uid!==rs.ownerUserId) rs.discoveredCoHosts.set(uid,{uid,name:h.name,uniqueId:user.displayId.replace(/^@/,'')});
+    }
+    if(team!=null)h.team=String(team);
+    if(score!=null && score!=='' && Number.isFinite(+score) && +score>=0)h.score=+score;
+    pk.set(uid,h);
+    b.individualHosts.set(uid,{...h,hasMatchTotalScore:h.score!==null});
+  }
+  for(const [k,v] of entries(d.anchorsInfo))put(v?.user?.userId || k,null,null,v?.user);
+  for(const t of d.teamMember||[])for(const uid of t.userId||[])put(uid,null,t.teamId);
+  for(const [k,v] of entries(d.armies)){
+    const uid=v.anchorIdStr || v.hostUserId || k;
+    put(uid,v.hostscore??v.hostScore??v.score??v.points,null,v.hostUser);
+  }
+  for(const [k,v] of entries(d.battleResult)) put(v.userId||k,v.score);
+  for(const t of [...(d.teamArmies||[]),...(d.teamBattleResult||[])]){
+    for(const u of t.teamUser||[])put(u.userIdStr||u.userId,u.score,t.teamId);
+  }
+  if(finish){b.active=false;b.status=2;stopAutoCoHostListeners(rs)}
+  else if(b.status!==2 || action===4){b.active=true;b.status=1}
+}
+function officialBoard(rs,pk){
+  const players=Array.from(pk.values(),(h,i)=>{
+    const alt=rs.battle.individualHosts.get(h.id);
+    const owner=h.id===rs.ownerUserId;
+    return {...h,isOwner:owner,name:(owner && rs.ownerDisplayName)||h.name||resolveHostName(rs,h.id,null,i),
+      score:h.score??(alt?.hasMatchTotalScore?alt.score:null)};
+  }).sort((a,b)=>Number(b.isOwner)-Number(a.isOwner));
+  const teams=[...new Set(players.map(h=>h.team))];
+  const pairs=players.length===4 && teams.length===2 && teams.every(t=>t && players.filter(p=>p.team===t).length===2);
+  if(pairs){
+    players.forEach(h=>h.team=teams.indexOf(h.team)+1);
+    players.sort((a,b)=>a.team-b.team);
+  }else players.forEach(h=>delete h.team);
+  return {players,individualHosts:players,pairs,mode:pairs?'2 vs 2':players.length===2?'1 vs 1':players.length+' individuales',
+    active:rs.battle.active,battleId:rs.battle.battleId,scoreSource:'individual_tiktok'};
+}
+
 function serializeBattle(rs) {
   const matchTopUsers = Array.from(rs.battle.matchGifters.values())
     .filter((u) => Number(u.coins || 0) > 0)
     .sort((a, b) => b.coins - a.coins)
     .slice(0, 20);
+  if(rs.battle.official?.size) return {...officialBoard(rs,rs.battle.official),matchTopUsers,throws:rs.battle.throws.slice(0,35)};
   const ownerId = safeId(rs.ownerUserId);
   const ownerName = rs.ownerDisplayName || rs.username;
   const ownerCleanUser = String(rs.username || '').replace(/^@/, '').toLowerCase();
@@ -1103,7 +1167,7 @@ function archiveRoomState(rs) {
   liveSessionArchive.set(key, {
     roomId: rs.roomId || '',
     stats: { ...rs.stats },
-    topLikes: new Map(rs.topLikes),
+    topLikes: new Map(rs.topLikes),likeNames:new Map(rs.likeNames),likeIds:new Set(rs.likeIds),
     topCoins: new Map(rs.topCoins),
     knownUsers: new Map(rs.knownUsers),
     activeViewers: new Map(rs.activeViewers),
@@ -1185,8 +1249,8 @@ function hydrateFromRoomInfo(rs, rawInfo) {
   // Also check link_mic.battle_settings / rival_anchor_id
   if (lm.rival_anchor_info) rememberUser(rs, lm.rival_anchor_info);
 
-  const likes = Number(rInfo.like_count || rInfo.stats?.like_count || rInfo.stats?.total_like_count || rInfo.total_like_count || 0);
-  const viewers = Number(rInfo.user_count || 0);
+  const likes = Number(rInfo.likeCount || rInfo.totalLikeCount || rInfo.stats?.likeCount || rInfo.like_count || rInfo.stats?.like_count || rInfo.stats?.total_like_count || rInfo.total_like_count || 0);
+  const viewers = Number(rInfo.user_count || rInfo.userCount || 0);
   const shares = Number(rInfo.stats?.share_count || rInfo.share_count || 0);
   const follows = Number(rInfo.stats?.follow_count || rInfo.follow_count || 0);
   const initCoins = Number(rInfo.stats?.fan_ticket || rInfo.stats?.diamond_count || rInfo.room_ticket || rInfo.fan_ticket || 0);
@@ -1247,7 +1311,7 @@ function hydrateFromRoomInfo(rs, rawInfo) {
       rs.battle.individualHosts.set(hid, prev);
     });
   }
-  if (Array.isArray(bScores) && bScores.length && !Object.keys(rs.battle.hostMap).length) {
+  if (!rs.battle.official && Array.isArray(bScores) && bScores.length && !Object.keys(rs.battle.hostMap).length) {
     rs.battle.active = true;
     rs.battle.status = 1;
     const nextMap = {};
@@ -1542,7 +1606,7 @@ function ensureAutoCoHostListeners(rs, emitToRoom) {
     if (low === rs.username.replace(/^@/, '').toLowerCase()) continue;
     if (rs.autoCoHostConns.has(low)) continue;
     const inBattle = rs.battle.individualHosts?.has(co.uid) || Boolean(rs.battle.hostMap?.[co.uid]);
-    if (inBattle || rs.discoveredCoHosts.size <= 3) {
+    if (inBattle || (!rs.battle.official?.size && rs.discoveredCoHosts.size <= 3)) {
       candidates.push(co);
     }
   }
@@ -1558,10 +1622,11 @@ function ensureAutoCoHostListeners(rs, emitToRoom) {
     const giftStreaks = new Map();
     rs.autoCoHostConns.set(low, { tiktok: conn, uid: co.uid });
 
+    conn.on('error',()=>{});
     conn.on(WebcastEvent.CHAT, (d) => {
-      if (!rs.connected) return;
+      if (!rs.connected || manualRivalConns.has(rs.token) || rs.autoCoHostConns.get(low)?.tiktok!==conn) return;
       const chatUser = parseUserLabel(d.user || d, '@user');
-      const text = String(d.comment || '').slice(0, 240);
+      const text = String(d.content || d.comment || d.text || '').trim().slice(0, 240);
       if (!text) return;
       emitToRoom('tiktok:rival_chat', {
         user: chatUser,
@@ -1637,7 +1702,7 @@ function ensureAutoCoHostListeners(rs, emitToRoom) {
           emitToRoom('tiktok:battle_update', serializeBattle(rs));
         }
       }
-      emitToRoom('tiktok:rival_status', {
+      if(!manualRivalConns.has(rs.token))emitToRoom('tiktok:rival_status', {
         connected: true,
         auto: true,
         username: '@' + co.uniqueId,
@@ -1671,18 +1736,18 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
   if (sourceState) {
     rs.roomId = sourceState.roomId || '';
     rs.stats = { ...sourceState.stats };
-    rs.topLikes = new Map(sourceState.topLikes);
+    rs.topLikes = new Map(sourceState.topLikes);rs.likeNames=new Map(sourceState.likeNames);rs.likeIds=new Set(sourceState.likeIds);
     rs.topCoins = new Map(sourceState.topCoins);
     rs.knownUsers = new Map(sourceState.knownUsers);
     rs.activeViewers = new Map(sourceState.activeViewers);
     rs.topViewers = [...(sourceState.topViewers || [])];
   }
-  roomStates.set(cleanToken, rs);
+  rs.token=cleanToken;roomStates.set(cleanToken, rs);
 
   const options = { enableExtendedGiftInfo: true, fetchRoomInfoOnConnect: true };
   if (process.env.EULER_API_KEY) options.signApiKey = process.env.EULER_API_KEY.trim();
 
-  console.log(`[TikShank] Conectando a @${cleanUser} (token: ${cleanToken})`);
+  console.log(`[TikShank] Conectando a @${cleanUser}`);
   const tiktok = new TikTokLiveConnection(cleanUser, options);
   activeConnections.set(cleanToken, tiktok);
   const emitToRoom = (ev, data) => io.to(cleanToken).emit(ev, data);
@@ -1692,7 +1757,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     const newRoomId = safeId(st?.roomId || st?.roomInfo?.id_str || st?.roomInfo?.data?.id_str || '');
     if (newRoomId && rs.roomId && newRoomId !== rs.roomId) {
       rs.stats = { likes: 0, viewers: 0, follows: 0, coins: 0, shares: 0, subs: 0 };
-      rs.topLikes = new Map();
+      rs.topLikes = new Map();rs.likeNames=new Map();rs.likeIds=new Set();
       rs.topCoins = new Map();
       rs.topViewers = [];
     }
@@ -1732,7 +1797,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
       rs.connected = false;
       rs.roomId = '';
       rs.stats = { likes: 0, viewers: 0, follows: 0, coins: 0, shares: 0, subs: 0 };
-      rs.topLikes = new Map();
+      rs.topLikes = new Map();rs.likeNames=new Map();rs.likeIds=new Set();
       rs.topCoins = new Map();
       rs.topViewers = [];
       emitToRoom('tiktok:stats_sync', serializeRoomStats(rs));
@@ -1790,7 +1855,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     rememberUser(rs, d.user || d);
     const user = parseUserLabel(d.user || d, '@user');
     trackActiveViewer(rs, user, d.user?.isModerator ? 'Moderador' : (d.user?.isSubscriber ? 'Suscriptor' : 'Espectador'));
-    emitToRoom('tiktok:chat', { user, text: String(d.comment || '').slice(0, 240) });
+    emitToRoom('tiktok:chat', { user, text: String(d.content || d.comment || d.text || '').trim().slice(0, 240) });
   });
 
   tiktok.on(WebcastEvent.GIFT, (d) => {
@@ -1889,13 +1954,30 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
   tiktok.on(WebcastEvent.LIKE, (d) => {
     rememberUser(rs, d.user || d);
     const user = parseUserLabel(d.user || d, '@user');
-    const likeCount = Number(d.likeCount || 1);
-    const totalLikeCount = Number(d.totalLikeCount || 0);
-    if (totalLikeCount > 0) rs.stats.likes = totalLikeCount;
-    else rs.stats.likes += likeCount;
-    rs.topLikes.set(user, (rs.topLikes.get(user) || 0) + likeCount);
-    emitToRoom('tiktok:like', { user, likeCount, totalLikeCount: rs.stats.likes });
-    emitToRoom('tiktok:stats_sync', serializeRoomStats(rs));
+    const msgId=safeId(d.common?.msgId || d.event?.msgId);
+    const ids=rs.likeIds ||= new Set();
+    if(msgId && msgId!=='0'){
+      if(ids.has(msgId))return;
+      ids.add(msgId);
+      if(ids.size>4096)ids.delete(ids.values().next().value);
+    }
+    const likeCount=Math.max(0,Number(d.count??d.likeCount??0)||0);
+    const total=Number(d.total||d.totalLikeCount||0);
+    rs.stats.likes=total>0?Math.max(rs.stats.likes,total):rs.stats.likes+likeCount;
+    const uid=safeId(d.user?.idStr||d.user?.id||d.user?.userId);
+    const key=uid && uid!=='0'?uid:(d.user?.displayId||d.user?.uniqueId||user);
+    const names=rs.likeNames ||= new Map();
+    const old=names.get(key);
+    if(old && old!==user){
+      rs.topLikes.set(user,(rs.topLikes.get(user)||0)+(rs.topLikes.get(old)||0));
+      rs.topLikes.delete(old);
+    }
+    names.set(key,user);
+    if(likeCount && user!=='@user')rs.topLikes.set(user,(rs.topLikes.get(user)||0)+likeCount);
+    emitToRoom('tiktok:like',{user,likeCount,totalLikeCount:rs.stats.likes,userLikes:rs.topLikes.get(user)||0});
+    if(!rs.likesPending){
+      rs.likesPending=setTimeout(()=>{rs.likesPending=null;if(rs.connected)emitToRoom('tiktok:stats_sync',serializeRoomStats(rs))},350);
+    }
   });
 
   function handleFollow(d) {
@@ -1947,8 +2029,8 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
   });
 
   tiktok.on(WebcastEvent.ROOM_USER, (d) => {
-    rs.stats.viewers = Number(d.viewerCount || d.viewer_count || 0);
-    const rawRanks = Array.isArray(d.ranksList) && d.ranksList.length
+    rs.stats.viewers = Number(d.viewerCount || d.total || d.viewer_count || 0);
+    const rawRanks = d.ranks?.length ? d.ranks : Array.isArray(d.ranksList) && d.ranksList.length
       ? d.ranksList
       : (Array.isArray(d.topViewers) ? d.topViewers : []);
     if (rawRanks.length) {
@@ -2064,12 +2146,19 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
   });
 
   tiktok.on(WebcastEvent.LINK_MIC_BATTLE, (d) => {
-    parseBattleStart(rs, d);
+    if(d.anchorsInfo || d.teamArmies || d.battleSettings || d.action===4 || d.action===5 || rs.battle.official)updatePK(rs,d,true);
+    else parseBattleStart(rs,d);
     ensureAutoCoHostListeners(rs, emitToRoom);
     emitToRoom('tiktok:battle_update', serializeBattle(rs));
   });
 
   tiktok.on(WebcastEvent.LINK_MIC_ARMIES, async (d) => {
+    if(d.armies || d.teamArmies){
+      updatePK(rs,d,false);
+      emitToRoom('tiktok:battle_update',serializeBattle(rs));
+      ensureAutoCoHostListeners(rs,emitToRoom);
+      return;
+    }
     const res = parseBattleArmies(rs, d);
     if (res && res.updated) {
       if (res.hasUnknownHost && (Date.now() - rs.lastRoomRefreshTs) > 15000) {
@@ -2290,186 +2379,6 @@ function disconnectManualRival(token) {
   manualRivalConns.delete(token);
 }
 
-const multiBattleSessions = new Map(); // token -> { active, hosts: [...], matchGifters: Map, throws: [] }
-
-function disconnectMultiBattle(token) {
-  const sess = multiBattleSessions.get(token);
-  if (!sess) return;
-  sess.active = false;
-  (sess.hosts || []).forEach((h) => {
-    if (h.tiktok) {
-      try { h.tiktok.disconnect(); } catch (_) {}
-      h.tiktok = null;
-    }
-    h.connected = false;
-  });
-  multiBattleSessions.delete(token);
-}
-
-function serializeMultiBattle(sess) {
-  if (!sess) return { active: false, multiMode: false, players: [], matchTopUsers: [], throws: [] };
-  const players = (sess.hosts || []).map((h) => ({
-    id: h.ownerUserId || h.username,
-    name: h.displayName || h.username,
-    username: h.username,
-    team: h.team,
-    connected: Boolean(h.connected),
-    statusText: h.statusText || (h.connected ? 'EN VIVO' : 'Conectando...'),
-    score: Number(h.score || 0),
-    isOwner: h.slot === 0
-  }));
-  const team1Total = players.filter((p) => p.team === 1).reduce((s, p) => s + p.score, 0);
-  const team2Total = players.filter((p) => p.team === 2).reduce((s, p) => s + p.score, 0);
-  const matchTopUsers = Array.from(sess.matchGifters.values())
-    .filter((u) => Number(u.coins || 0) > 0)
-    .sort((a, b) => b.coins - a.coins)
-    .slice(0, 20);
-  return {
-    active: Boolean(sess.active),
-    multiMode: true,
-    mode: sess.format.startsWith('ffa') ? 'Todos contra todos' : sess.format.replace('v',' vs '),
-    freeForAll:sess.format.startsWith('ffa'),
-    team1Total,
-    team2Total,
-    players,
-    matchTopUsers,
-    throws: sess.throws.slice(0, 35)
-  };
-}
-
-async function startMultiBattle(socket, cleanToken, rawUsers, format) {
-  const cleaned=lineup(rawUsers,format);
-  if(!cleaned) return socket.emit('tiktok:error',{message:'Revisa la modalidad y los usuarios. No repitas nombres.'});
-  if(!multiBattleSessions.has(cleanToken) && multiBattleSessions.size>=MAX_ACTIVE_ROOMS)
-    return socket.emit('tiktok:error',{message:'Límite de salas alcanzado'});
-  socket.join(cleanToken);
-  disconnectMultiBattle(cleanToken);
-  const sess = {
-    format,
-    active: true,
-    hosts: cleaned.map((x) => ({
-      slot: x.slot,
-      team: x.team,
-      username: '@' + x.cleanUser,
-      cleanUser: x.cleanUser,
-      displayName: '@' + x.cleanUser,
-      ownerUserId: '',
-      connected: false,
-      statusText: 'Conectando...',
-      score: 0,
-      giftPriceById: new Map(),
-      giftPriceByName: new Map(),
-      giftStreaks: new Map(),
-      tiktok: null
-    })),
-    matchGifters: new Map(),
-    throws: []
-  };
-  multiBattleSessions.set(cleanToken, sess);
-
-  const emitMulti = () => sess.active && io.to(cleanToken).emit('battle:multi_update', serializeMultiBattle(sess));
-  emitMulti();
-
-  await Promise.all(sess.hosts.map(async (h) => {
-    const options = { enableExtendedGiftInfo: true, fetchRoomInfoOnConnect: true };
-    if (process.env.EULER_API_KEY) options.signApiKey = process.env.EULER_API_KEY.trim();
-    const conn = new TikTokLiveConnection(h.cleanUser, options);
-    h.tiktok = conn;
-    conn.on('error',()=>{h.connected=false; h.statusText='Error de conexión';emitMulti()});
-
-    conn.on(ControlEvent.CONNECTED, (st) => {
-      h.connected = true;
-      h.statusText = 'EN VIVO';
-      const rInfo = st?.roomInfo?.data || st?.roomInfo || conn.roomInfo?.data || conn.roomInfo;
-      if (rInfo?.owner) {
-        h.ownerUserId = safeId(rInfo.owner_user_id || rInfo.owner.id_str || rInfo.owner.id);
-        h.displayName = rInfo.owner.nickname || rInfo.owner.nickName || h.username;
-      }
-      emitMulti();
-    });
-
-    conn.on(ControlEvent.DISCONNECTED, () => {
-      h.connected = false;
-      h.statusText = 'Desconectado';
-      emitMulti();
-    });
-
-    conn.on(WebcastEvent.GIFT, (d) => {
-      if (!sess.active) return;
-      const sender = parseUserLabel(d.user || d, '@user');
-      const giftId = safeId(d.giftId || d.gift?.id || d.giftDetails?.id || '');
-      const giftName = d.giftDetails?.giftName || d.gift?.name || d.giftName || d.extendedGiftInfo?.name || 'Regalo';
-      let unitCoins = Number(d.giftDetails?.diamondCount ?? d.gift?.diamond_count ?? d.diamondCount ?? d.extendedGiftInfo?.diamond_count ?? 0);
-      if (!unitCoins && giftId && h.giftPriceById.has(giftId)) unitCoins = h.giftPriceById.get(giftId);
-      if (!unitCoins && h.giftPriceByName.has(giftName.toLowerCase())) unitCoins = h.giftPriceByName.get(giftName.toLowerCase());
-      if (!unitCoins) unitCoins = 1;
-
-      const repeatCount = Math.max(1, Number(d.repeatCount || 1));
-      const repeatEnd = Boolean(d.repeatEnd);
-      const giftType = Number(d.giftDetails?.giftType ?? d.giftType ?? 0);
-      const groupId = safeId(d.groupId || (giftType===1 ? '' : d.common?.msgId) || '');
-      const streakKey = `${sender}:${giftId || giftName}:${groupId || 's'}`;
-      const prevStreak = h.giftStreaks.get(streakKey);
-      let deltaCount = repeatCount;
-      if (prevStreak && repeatCount >= prevStreak.count && (Date.now() - prevStreak.ts) < 20000) {
-        deltaCount = repeatCount - prevStreak.count;
-      }
-      h.giftStreaks.set(streakKey, { count: repeatCount, ts: Date.now() });
-      if (repeatEnd || giftType !== 1) h.giftStreaks.delete(streakKey);
-
-      if (deltaCount > 0) {
-        const deltaCoins = unitCoins * deltaCount;
-        h.score += deltaCoins;
-        const prevG = sess.matchGifters.get(sender) || { user: sender, coins: 0, giftsCount: 0, lastGift: '' };
-        prevG.coins += deltaCoins;
-        prevG.giftsCount += deltaCount;
-        prevG.lastGift = `${giftName} → ${h.displayName}`;
-        sess.matchGifters.set(sender, prevG);
-        emitMulti();
-      }
-
-      if (giftType !== 1 || repeatEnd) {
-        const total = unitCoins * repeatCount;
-        sess.throws.unshift({
-          user: sender,
-          giftName: `${giftName} (a ${h.displayName})`,
-          coins: unitCoins,
-          repeatCount,
-          total,
-          time: new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-        });
-        if (sess.throws.length > 40) sess.throws.pop();
-        emitMulti();
-      }
-    });
-
-    try {
-      const st = await conn.connect();
-      if(!sess.active){conn.disconnect();return;}
-      h.connected = true;
-      h.statusText = 'EN VIVO';
-      const rInfo = st?.roomInfo?.data || st?.roomInfo || conn.roomInfo?.data || conn.roomInfo;
-      if (rInfo?.owner) {
-        h.ownerUserId = safeId(rInfo.owner_user_id || rInfo.owner.id_str || rInfo.owner.id);
-        h.displayName = rInfo.owner.nickname || rInfo.owner.nickName || h.username;
-      }
-      emitMulti();
-      try {
-        const rawGifts = await conn.fetchAvailableGifts();
-        (Array.isArray(rawGifts) ? rawGifts : []).forEach((g) => {
-          const c = Number(g.diamond_count || 1);
-          if (g.id) h.giftPriceById.set(safeId(g.id), c);
-          if (g.name) h.giftPriceByName.set(String(g.name).toLowerCase(), c);
-        });
-      } catch (_) {}
-    } catch (err) {
-      h.connected = false;
-      h.statusText = 'Offline / Error';
-      emitMulti();
-    }
-  }));
-}
-
 io.on('connection', (socket) => {
   const ip = socket.handshake.address || 'unknown';
   let intervalStart=Date.now(),eventCount=0;
@@ -2486,8 +2395,6 @@ io.on('connection', (socket) => {
   socket.on('room:join', ({ token }) => {
     if (TOKEN_RE.test(String(token || ''))) {
       socket.join(String(token));
-      const sess=multiBattleSessions.get(token);
-      if(sess && access.valid(socket.request)) socket.emit('battle:multi_update',serializeMultiBattle(sess));
     }
   });
 
@@ -2501,13 +2408,9 @@ io.on('connection', (socket) => {
       socket.emit('tiktok:status', { connected: true, username: rs.username, roomId: rs.roomId });
       socket.emit('tiktok:stats_sync', serializeRoomStats(rs));
       socket.emit('tiktok:battle_update', serializeBattle(rs));
-      const ms = multiBattleSessions.get(cleanToken);
-      if (ms && ms.active) socket.emit('battle:multi_update', serializeMultiBattle(ms));
       if (rs.giftsCatalog.length) socket.emit('tiktok:gifts_catalog', rs.giftsCatalog);
       return;
     }
-    const msOnly = multiBattleSessions.get(cleanToken);
-    if (msOnly && msOnly.active) socket.emit('battle:multi_update', serializeMultiBattle(msOnly));
     const cleanUser = String(username || '').replace(/^@/, '').trim();
     if (USERNAME_RE.test(cleanUser) && allowRequest(ip, 20)) {
       await startTikTokConnection(socket, cleanUser, cleanToken);
@@ -2535,30 +2438,6 @@ io.on('connection', (socket) => {
   });
 
 
-  socket.on('battle:multi_connect', async ({ token, users, format }) => {
-    if (!allowRequest(ip, 15)) return socket.emit('tiktok:error', { message: 'Espera unos segundos antes de reconectar Multi-Sala.' });
-    const cleanToken = TOKEN_RE.test(String(token || '')) ? String(token) : 'tp_default';
-    await startMultiBattle(socket, cleanToken, users,format).catch(()=>{disconnectMultiBattle(cleanToken);socket.emit('tiktok:error',{message:'Error al abrir las salas'});});
-  });
-
-  socket.on('battle:multi_reset_scores', ({ token }) => {
-    const cleanToken = TOKEN_RE.test(String(token || '')) ? String(token) : '';
-    const sess = multiBattleSessions.get(cleanToken);
-    if (!sess) return;
-    sess.hosts.forEach((h) => { h.score = 0; });
-    sess.matchGifters = new Map();
-    sess.throws = [];
-    io.to(cleanToken).emit('battle:multi_update', serializeMultiBattle(sess));
-  });
-
-  socket.on('battle:multi_disconnect', ({ token }) => {
-    const cleanToken = TOKEN_RE.test(String(token || '')) ? String(token) : '';
-    if (cleanToken) {
-      disconnectMultiBattle(cleanToken);
-      io.to(cleanToken).emit('battle:multi_update', { active: false, multiMode: false, players: [], matchTopUsers: [], throws: [] });
-    }
-  });
-
   socket.on('rival:connect', async ({ username, token, secret }) => {
     if (!allowRequest(ip, 25)) {
       return socket.emit('tiktok:rival_status', { connected: false, error: 'Demasiados intentos. Espera un momento.' });
@@ -2569,19 +2448,27 @@ io.on('connection', (socket) => {
       return socket.emit('tiktok:rival_status', { connected: false, error: 'Usuario del rival inválido.' });
     }
     socket.join(cleanToken);
+    const existing=manualRivalConns.get(cleanToken);
+    if(existing?.connected && existing.username.toLowerCase()==='@'+cleanUser.toLowerCase()){
+      socket.emit('tiktok:rival_status',{connected:true,username:existing.username,displayName:existing.displayName});return;
+    }
     disconnectManualRival(cleanToken);
 
     const options = { enableExtendedGiftInfo: false, fetchRoomInfoOnConnect: true };
     if (process.env.EULER_API_KEY) options.signApiKey = process.env.EULER_API_KEY.trim();
-    const conn = new TikTokLiveConnection(cleanUser, options);
+    let conn;
+    try{conn=new TikTokLiveConnection(cleanUser,options)}
+    catch{return socket.emit('tiktok:rival_status',{error:'Revisa el usuario del rival'})}
     const entry = { tiktok: conn, username: '@' + cleanUser, displayName: '@' + cleanUser, connected: false };
     manualRivalConns.set(cleanToken, entry);
+    conn.on('error',()=>{if(manualRivalConns.get(cleanToken)===entry)socket.emit('tiktok:rival_status',{error:'No se pudo leer el LIVE del rival. Revisa su usuario y vuelve a conectar.'})});
 
     io.to(cleanToken).emit('tiktok:rival_status', { connected: false, connecting: true, username: '@' + cleanUser, displayName: '@' + cleanUser });
 
     conn.on(WebcastEvent.CHAT, (d) => {
+      if(manualRivalConns.get(cleanToken)!==entry)return;
       const chatUser = parseUserLabel(d.user || d, '@user');
-      const text = String(d.comment || '').slice(0, 240);
+      const text = String(d.content || d.comment || d.text || '').trim().slice(0, 240);
       if (!text) return;
       io.to(cleanToken).emit('tiktok:rival_chat', {
         user: chatUser,
@@ -2593,12 +2480,14 @@ io.on('connection', (socket) => {
     });
 
     conn.on(ControlEvent.DISCONNECTED, () => {
+      if(manualRivalConns.get(cleanToken)!==entry)return;
       entry.connected = false;
       io.to(cleanToken).emit('tiktok:rival_status', { connected: false, username: entry.username, displayName: entry.displayName });
     });
 
     try {
       const st = await conn.connect();
+      if(manualRivalConns.get(cleanToken)!==entry){conn.disconnect();return}
       entry.connected = true;
       const rInfo = st?.roomInfo?.data || st?.roomInfo || conn.roomInfo?.data || conn.roomInfo;
       if (rInfo?.owner) {
@@ -2606,8 +2495,9 @@ io.on('connection', (socket) => {
       }
       io.to(cleanToken).emit('tiktok:rival_status', { connected: true, auto: false, username: entry.username, displayName: entry.displayName });
     } catch (err) {
+      if(manualRivalConns.get(cleanToken)!==entry)return;
       disconnectManualRival(cleanToken);
-      const msg = err?.message || `No se pudo conectar al chat de @${cleanUser} (puede estar offline).`;
+      const msg = `No se pudo conectar al chat de @${cleanUser}. Comprueba que su LIVE esté activo y sea público.`;
       io.to(cleanToken).emit('tiktok:rival_status', { connected: false, username: '@' + cleanUser, error: msg });
     }
   });
