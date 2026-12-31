@@ -35,7 +35,9 @@ app.use((req, res, next) => {
 });
 
 app.disable('x-powered-by');
-const HOST = ALLOWED_ORIGIN ? '0.0.0.0' : '127.0.0.1';
+const HOST = (process.env.RENDER && ALLOWED_ORIGIN && process.env.PANEL_SECRET)
+  ? '0.0.0.0'
+  : (ALLOWED_ORIGIN ? '0.0.0.0' : '127.0.0.1');
 function allowed(req) {
   const host = req.headers.host;
   const origin = req.headers.origin;
