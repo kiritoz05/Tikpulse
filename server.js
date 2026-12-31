@@ -944,13 +944,22 @@ function updatePK(rs,d,start){
   if(!start && b.status===2)return;
   b.hasLiveArmies=true;
   const entries=x=>x instanceof Map?[...x]:Array.isArray(x)?x.map(v=>[v.key,v.value??v]):Object.entries(x||{});
-  function put(raw,score,team,user){
+  const members=b.memberIds ||= new Set();
+  const anchors=b.anchorIds ||= new Set();
+  const groups=b.groupIds ||= new Set();
+  const validId=(...ids)=>ids.map(safeId).find(id=>id && id!=='0');
+  function put(raw,score,team,user,kind){
     const uid=safeId(raw);
     if(!uid||uid==='0')return;
+    if(kind==='anchor')anchors.add(uid);
+    if(kind==='member')members.add(uid);
+    if(team!=null && String(team)!=='0')groups.add(String(team));
+    if(kind==='army' && (groups.has(uid) && !members.has(uid)))return;
     const h=pk.get(uid)||{id:uid,score:null};
     if(user){
       rememberUser(rs,user,uid);
-      h.name=parseUserLabel(user,'');
+      h.name=parseUserLabel(user,'')||h.name;
+      h.handle=user.displayId||user.uniqueId||h.handle;
       if(user.displayId && uid!==rs.ownerUserId) rs.discoveredCoHosts.set(uid,{uid,name:h.name,uniqueId:user.displayId.replace(/^@/,'')});
     }
     if(team!=null)h.team=String(team);
@@ -958,31 +967,42 @@ function updatePK(rs,d,start){
     pk.set(uid,h);
     b.individualHosts.set(uid,{...h,hasMatchTotalScore:h.score!==null});
   }
-  for(const [k,v] of entries(d.anchorsInfo))put(v?.user?.userId || k,null,null,v?.user);
-  for(const t of d.teamMember||[])for(const uid of t.userId||[])put(uid,null,t.teamId);
+  for(const [k,v] of entries(d.anchorsInfo))put(validId(v?.user?.userIdStr,v?.user?.userId,k),null,null,v?.user,'anchor');
+  for(const t of d.teamMember||[])for(const uid of t.userId||[])put(uid,null,t.teamId,null,'member');
   for(const [k,v] of entries(d.armies)){
-    const uid=v.anchorIdStr || v.hostUserId || k;
-    put(uid,v.hostscore??v.hostScore??v.score??v.points,null,v.hostUser);
+    const uid=validId(v.anchorIdStr,v.hostUserId,k);
+    put(uid,v.hostscore??v.hostScore??v.score??v.points,null,v.hostUser,'army');
   }
   for(const [k,v] of entries(d.battleResult)) put(v.userId||k,v.score);
   for(const t of [...(d.teamArmies||[]),...(d.teamBattleResult||[])]){
-    for(const u of t.teamUser||[])put(u.userIdStr||u.userId,u.score,t.teamId);
+    for(const u of t.teamUser||[])put(validId(u.userIdStr,u.userId),u.score,t.teamId,null,'member');
   }
   if(finish){b.active=false;b.status=2;stopAutoCoHostListeners(rs)}
   else if(b.status!==2 || action===4){b.active=true;b.status=1}
 }
 function officialBoard(rs,pk){
-  const players=Array.from(pk.values(),(h,i)=>{
+  const {memberIds,anchorIds,groupIds}=rs.battle;
+  const roster=memberIds.size===4?memberIds:anchorIds.size===4?anchorIds:null;
+  const all=Array.from(pk.values());
+  let hosts=all.filter(h=>roster?roster.has(h.id):!groupIds.has(h.id)||memberIds.has(h.id)||anchorIds.has(h.id));
+  const known=hosts.filter(h=>h.name||rs.knownUsers?.has(h.id));
+  if(hosts.length===6 && known.length===4)hosts=known;
+  const norm=x=>String(x||'').trim().replace(/^@/,'').toLowerCase();
+  const handle=norm(rs.username);
+  const owner=hosts.find(h=>h.id===String(rs.ownerUserId))||hosts.find(h=>{
+    const label=h.name||rs.knownUsers?.get(h.id)||'';
+    return handle && norm(h.handle||label.match(/@([\w.]+)\)?$/)?.[1]||label)===handle;
+  });
+  const players=hosts.map((h,i)=>{
     const alt=rs.battle.individualHosts.get(h.id);
-    const owner=h.id===rs.ownerUserId;
-    return {...h,isOwner:owner,name:(owner && rs.ownerDisplayName)||h.name||resolveHostName(rs,h.id,null,i),
+    return {...h,isOwner:h===owner,name:h.name||rs.knownUsers?.get(h.id)||(h===owner && (rs.ownerDisplayName||rs.username))||resolveHostName(rs,h.id,null,i),
       score:h.score??(alt?.hasMatchTotalScore?alt.score:null)};
   }).sort((a,b)=>Number(b.isOwner)-Number(a.isOwner));
   const teams=[...new Set(players.map(h=>h.team))];
   const pairs=players.length===4 && teams.length===2 && teams.every(t=>t && players.filter(p=>p.team===t).length===2);
   if(pairs){
     players.forEach(h=>h.team=teams.indexOf(h.team)+1);
-    players.sort((a,b)=>a.team-b.team);
+
   }else players.forEach(h=>delete h.team);
   return {players,individualHosts:players,pairs,mode:pairs?'2 vs 2':players.length===2?'1 vs 1':players.length+' individuales',
     active:rs.battle.active,battleId:rs.battle.battleId,scoreSource:'individual_tiktok'};
@@ -1221,7 +1241,7 @@ function hydrateFromRoomInfo(rs, rawInfo) {
   if (!rInfo || typeof rInfo !== 'object') return;
 
   const owner = rInfo.owner || {};
-  const ownerId = safeId(rInfo.owner_user_id || owner.id_str || owner.id);
+  const ownerId = safeId(rInfo.owner_user_id_str || owner.id_str || owner.idStr || rInfo.ownerUserId || rInfo.owner_user_id || owner.id);
   if (ownerId) {
     rs.ownerUserId = ownerId;
     rememberUser(rs, owner, ownerId);

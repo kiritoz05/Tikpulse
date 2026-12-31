@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikShank 2.1 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 2.2 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
 <link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1948,7 +1948,14 @@
         const badgeEl = document.getElementById('pkStatusBadge');
         if (!board || !contribBox) return;
 
-        const players = Array.isArray(battleData?.players) ? battleData.players : [];
+        let players = Array.isArray(battleData?.players) ? [...battleData.players] : [];
+        const named=players.filter(p=>p.name && !/^(Anfitrión|Equipo|Rival)\s*#?\d+$/i.test(p.name.trim()));
+        if(players.length===6 && named.length===4)players=named;
+        const owner=players.find(p=>p.isOwner)||players.find(p=>{
+          const handle=p.handle||String(p.name||'').match(/@([\w.]+)\)?$/)?.[1];
+          return handle && handle.replace(/^@/,'').toLowerCase()===String(state.username||'').replace(/^@/,'').toLowerCase();
+        });
+        players.sort((a,b)=>Number(b===owner)-Number(a===owner)||Number(b.score??-1)-Number(a.score??-1));
         const matchTopUsers = Array.isArray(battleData?.matchTopUsers) ? battleData.matchTopUsers : [];
         const throws = Array.isArray(battleData?.throws) ? battleData.throws : [];
 
@@ -1973,27 +1980,28 @@
             </div>
           `;
         } else {
-          const teams=!!battleData.pairs;
-          const max=Math.max(1,...players.map(p=>Number(p.score)||0));
+          const ranked=players.filter(p=>p.score!=null).sort((a,b)=>b.score-a.score);
+          const complete=ranked.length===players.length && players.length>1;
+          const place=p=>ranked.findIndex(q=>Number(q.score)===Number(p.score))+1;
+          const max=Math.max(1,Number(ranked[0]?.score)||0);
           const pts=v=>v==null?'Pendiente':Number(v).toLocaleString('es-PE')+' pts';
           const row=(p,i)=>{
             const color=['#ffd16d','#ff7369','#91dbff','#c5a1ff'][i%4];
-            return `<div class="pkRow" style="--ink:${color}"><div><b>${esc(p.name||'Anfitrión')} ${p.isOwner?' · Tú':''}</b><strong>${pts(p.score)}</strong></div><progress value="${Number(p.score)||0}" max="${max}"></progress></div>`;
+            const badge=complete?place(p)+'º · ':'';
+            return `<div class="pkRow" style="--ink:${color}"><div><b>${badge}${esc(p.name||'Anfitrión')}${p===owner?' · Tú':''}</b><strong>${pts(p.score)}</strong></div><progress value="${Number(p.score)||0}" max="${max}"></progress></div>`;
           };
+          const mode=battleData.pairs?'2 vs 2 · Individual':players.length===2?'1 vs 1':players.length+' individuales';
           let summary='Esperando puntos individuales';
-          const complete=players.every(p=>p.score!=null);
-          if(complete && players.length>1){
-            const scores=teams?[1,2].map(t=>players.filter(p=>p.team===t).reduce((a,p)=>a+Number(p.score),0)):players.map(p=>Number(p.score));
-            const lead=Math.max(...scores);
-            const names=scores.flatMap((v,i)=>v===lead?[teams?'Equipo '+(i+1):players[i].name]:[]);
-            summary=(names.length>1?'Empate':(battleData.active?'Lidera · ':'Primer lugar · ')+names[0])+' · '+pts(lead);
-          }
-          board.innerHTML=`<div class="pkSummary"><b>${esc(battleData.mode)}</b><span>${esc(summary)}</span></div>`+
-            (teams?[1,2].map(t=>{
-              const group=players.filter(p=>p.team===t);
-              const total=group.every(p=>p.score!=null)?pts(group.reduce((a,p)=>a+Number(p.score),0)):'Pendiente';
-              return '<h3 class="pkTeam">Equipo '+t+' · '+total+'</h3>'+group.map(p=>row(p,t-1)).join('');
-            }).join(''):players.map(row).join(''));
+          if(complete && owner){
+            const gaps=ranked.slice(0,2).map((p,i)=>{
+              if(p===owner)return '';
+              const delta=owner.score-p.score;
+              const label=delta===0?'Empate':(delta>0?'Ganas por ':'Pierdes por ')+pts(Math.abs(delta));
+              return `<div style="color:${delta>0?'#77e8af':delta<0?'#ff9288':'#ffd16d'}">vs. ${i+1}º · ${label}</div>`;
+            }).join('');
+            summary='<b>Tu puesto · '+place(owner)+'º</b>'+gaps;
+          }else if(complete)summary='Identificando al anfitrión…';
+          board.innerHTML='<div class="pkSummary"><b>'+mode+'</b><div style="width:100%;line-height:1.7">'+summary+'</div></div>'+players.map(row).join('');
         }
 
         const maxUserPts = Math.max(1, Number(matchTopUsers[0]?.coins || 1));
