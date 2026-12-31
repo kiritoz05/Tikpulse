@@ -80,6 +80,42 @@ function allowRequest(ip, maxPerMin = 40) {
   return true;
 }
 
+async function cappedBarFetch(url,max){
+  const r=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(5500)});
+  if(!r.ok||Number(r.headers.get('content-length'))>max)throw Error();
+  const parts=[];let size=0;
+  for await(const part of r.body){size+=part.length;if(size>max)throw Error();parts.push(part)}
+  return Buffer.concat(parts);
+}
+app.get('/api/bar-profile',async(req,res)=>{
+  res.set('Cache-Control','no-store');
+  const handle=String(req.query.handle||'');
+  if(!/^[a-zA-Z0-9_][a-zA-Z0-9_.]{0,23}$/.test(handle))return res.sendStatus(400);
+  if(!allowRequest('profile:'+req.ip,12))return res.sendStatus(429);
+  try{
+    const html=(await cappedBarFetch('https://www.tiktok.com/@'+handle,3500000)).toString();
+    const raw=html.match(/<script[^>]*id=["']__UNIVERSAL_DATA_FOR_REHYDRATION__["'][^>]*>([\s\S]*?)<\/script>/i)?.[1];
+    const u=JSON.parse(raw).__DEFAULT_SCOPE__['webapp.user-detail'].userInfo.user;
+    if(u.uniqueId.toLowerCase()!==handle.toLowerCase())throw Error();
+    res.json({nickname:String(u.nickname||handle).slice(0,100),avatar:giftArt(u.avatarMedium,u.avatarThumb)});
+  }catch{res.status(404).json({unavailable:true})}
+});
+app.post('/api/bar-image',async(req,res)=>{
+  const url=giftArt(req.body?.url);
+  if(!url||!/(^|\.)(tiktokcdn(-us|-eu)?\.com|byteimg\.com|ibytedtos\.com|muscdn\.com|byteoversea\.com)$/.test(new URL(url).hostname))return res.sendStatus(400);
+  if(!allowRequest('art:'+req.ip,60))return res.sendStatus(429);
+  try{
+    const buf=await cappedBarFetch(url,4194304);
+    const type=buf.readUInt32BE(0)===0x89504e47?'png':buf.readUInt16BE(0)===0xffd8?'jpeg':buf.toString('ascii',8,12)==='WEBP'?'webp':buf.toString('ascii',0,3)==='GIF'?'gif':'';
+    if(!type)throw Error();
+    res.set({'Content-Type':'image/'+type,'Cache-Control':'no-store'}).send(buf);
+  }catch{res.sendStatus(404)}
+});
+function barPerson(d){
+ const u=d.user||d;
+ return {handle:String(u.uniqueId||u.displayId||'').slice(0,32),nickname:String(u.nickname||u.nickName||'').slice(0,100),avatar:giftArt(u.avatarThumb,u.avatarMedium,u.profilePictureUrl,u.avatar_thumb)};
+}
+
 app.get('/api/health', (_req, res) => res.json({
   ok: true
 }));
@@ -1976,7 +2012,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     rememberUser(rs, d.user || d);
     const user = parseUserLabel(d.user || d, '@user');
     trackActiveViewer(rs, user, d.user?.isModerator ? 'Moderador' : (d.user?.isSubscriber ? 'Suscriptor' : 'Espectador'));
-    emitToRoom('tiktok:chat', { user, text: String(d.content || d.comment || d.text || '').trim().slice(0, 240) });
+    emitToRoom('tiktok:chat', { ...barPerson(d),user, text: String(d.content || d.comment || d.text || '').trim().slice(0, 240) });
   });
 
   tiktok.on(WebcastEvent.GIFT, (d) => {
@@ -2075,7 +2111,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     const nickname=String(d.user?.nickname||d.user?.nickName||user).slice(0,100);
     const comboKey=giftType===1 && groupId && groupId!=='0'?streakKey:'';
     const avatar=giftArt(d.user?.avatarThumb,d.user?.avatarMedium,d.user?.avatarLarger,d.user?.profilePictureUrl,d.profilePictureUrl,d.user?.avatar_thumb);
-    emitToRoom('tiktok:gift',{user,nickname,avatar,giftName,giftId,giftIcon,comboKey,coins:unitCoins,repeatCount,repeatEnd,giftType});
+    emitToRoom('tiktok:gift',{...barPerson(d),user,nickname,avatar,giftName,giftId,giftIcon,comboKey,coins:unitCoins,repeatCount,repeatEnd,giftType});
   });
 
   tiktok.on(WebcastEvent.LIKE, (d) => {

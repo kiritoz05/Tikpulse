@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikShank 2.6 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 2.7 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
 <link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -3301,6 +3301,13 @@
         if (window.__tikpulseLive) window.__tikpulseLive.onError(msg);
       });
       socket.on('tiktok:chat', (d) => window.__tikpulseLive && window.__tikpulseLive.onChat(d));
+      window.barPeople=new Map();
+      for(const event of ['tiktok:chat','tiktok:gift'])socket.on(event,d=>{
+        if(!d?.handle)return;
+        const key=d.handle.toLowerCase(),people=window.barPeople,old=people.get(key);
+        people.delete(key);people.set(key,{nickname:d.nickname||old?.nickname,avatar:d.avatar||old?.avatar});
+        if(people.size>500)people.delete(people.keys().next().value);
+      });
       socket.on('tiktok:gift', (d) => window.__tikpulseLive && window.__tikpulseLive.onGift(d));
       socket.on('tiktok:like', (d) => window.__tikpulseLive && window.__tikpulseLive.onLike(d));
       socket.on('tiktok:follow', (d) => window.__tikpulseLive && window.__tikpulseLive.onFollow(d));
