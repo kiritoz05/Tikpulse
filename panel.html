@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikShank 2.9 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 3.0 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
 <link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -907,6 +907,8 @@
           <div class="tp-card p-4 space-y-3">
             <h3 class="font-bold">Aviso superior de regalos · LIVE</h3>
             <p class="text-xs text-slate-400">Copia la dirección privada en una fuente de navegador de OBS o LIVE Studio. Colócala arriba, por ejemplo a 720 × 200. El nombre y el regalo aparecen sin fondo.</p>
+            <label><input id="useStyle" type="checkbox"> Usar el diseño de Regalo del editor en todos los avisos</label>
+            <p class="text-xs text-slate-400">La etiqueta es un texto personalizado. Al cambiar el diseño vuelve a copiar el enlace.</p>
             <label><input id="liveCombo" type="checkbox" checked> Mostrar combo ×N en el aviso</label><div class="clipTools"><button id="giftCopy">Copiar enlace del aviso</button><button id="giftDemo">Probar regalo</button></div>
             <input id="giftLink" readonly hidden aria-label="Enlace privado del aviso" class="w-full text-xs bg-bg p-3">
             <iframe id="giftSample" title="Ejemplo de regalo" hidden style="width:100%;max-width:560px;height:150px;border:0;background:linear-gradient(135deg,#493342,#161926)"></iframe>
@@ -3139,15 +3141,26 @@
         setInterval(()=>{if(visible()&&!document.hidden)refresh()},60000);
       })();
       const giftLink=document.getElementById('giftLink'),giftCopy=document.getElementById('giftCopy');
+      function giftStyle(){
+        const q=new URLSearchParams();
+        if(document.getElementById('useStyle').checked){
+          const editor=document.getElementById('barrasNivelFrame').contentDocument;
+          for(const id of ['fxEnter','fxTag','fxTitle','fxWash','fxCount','fxOutline','litGift','litColor','giftOpacity','giftDuration','titleTime','tagText']){
+            const field=editor?.getElementById(id);
+            if(field)q.set(id,field.type==='checkbox'?Number(field.checked):field.value)
+          }
+        }
+        return '&'+q.toString()
+      }
       giftCopy.onclick=async()=>{
-        giftLink.value=location.origin+'/overlay?mode=gift&combo='+Number(document.getElementById('liveCombo').checked)+'&token='+encodeURIComponent(getToken());
+        giftLink.value=location.origin+'/overlay?mode=gift&combo='+Number(document.getElementById('liveCombo').checked)+giftStyle()+'&token='+encodeURIComponent(getToken());
         try{await navigator.clipboard.writeText(giftLink.value);giftCopy.textContent='Enlace copiado';setTimeout(()=>giftCopy.textContent='Copiar enlace del aviso',2200)}
         catch{giftLink.hidden=false;giftLink.select();giftCopy.textContent='Copia el enlace seleccionado'}
       };
       document.getElementById('giftDemo').onclick=()=>{
         const sample=document.getElementById('giftSample');
-        sample.hidden=false;sample.src='/overlay?mode=gift&combo='+Number(document.getElementById('liveCombo').checked)+'&demo='+Date.now();
-        clearTimeout(sample.hideTimer);sample.hideTimer=setTimeout(()=>{sample.hidden=true;sample.src='about:blank'},5000);
+        sample.hidden=false;sample.src='/overlay?mode=gift&combo='+Number(document.getElementById('liveCombo').checked)+giftStyle()+'&demo='+Date.now();
+        clearTimeout(sample.hideTimer);sample.hideTimer=setTimeout(()=>{sample.hidden=true;sample.src='about:blank'},31000);
       };
       window.__tikpulseEmitOverlay = function (payload) {
 
