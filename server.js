@@ -736,6 +736,93 @@ const io = new Server(server, {
 const activeConnections = new Map();
 const roomSyncTimers = new Map();
 const roomStates = new Map();
+// Temporarily retain received gift links only. Never accept URLs from a browser.
+const giftLimit=32*1024*1024;
+const clipTTL=30*60*1000;
+let clipJobs=0;
+function clipLinks(event){
+  const sources=new Map();
+  const list=v=>Array.isArray(v)?v.slice(0,12):[];
+  function add(resource,label){
+    const urls=[];
+    for(const raw of list(resource?.urlList??resource?.url_list)){
+      if(typeof raw!=='string'||raw.length>4096)continue;
+      try{
+        const u=new URL(raw);
+        if(u.protocol!=='https:'||u.port||u.username||u.password||!/(^|\.)(tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|tiktokv\.com|byteoversea\.com|ibytedtos\.com|byteimg\.com|muscdn\.com)$/i.test(u.hostname))continue;
+        if(/\.(?:png|jpe?g|gif|webp|zip|json|mp3|aac|m3u8)$/i.test(u.pathname))continue;
+        urls.push(u.href);
+      }catch{}
+    }
+    if(urls.length && sources.size<8 && !sources.has(urls[0]))sources.set(urls[0],{label:String(label).slice(0,48),urls:urls.slice(0,3)});
+  }
+  const assets=[event.asset,...list(event.giftEffect?.assets),...list(event.assetBundle?.assets),event.gift?.asset,event.extendedGiftInfo?.asset].filter(Boolean);
+  for(const asset of assets){
+    for(const v of list(asset.videoResourceList??asset.video_resource_list))add(v.videoUrl??v.video_url,v.videoTypeName||'Video');
+  }
+  for(const asset of assets){
+    add(asset.resourceUrl??asset.resource_url,'Recurso principal');
+    add(asset.resourceBytevc1Url,'Variante ByteVC1');
+  }
+  return [...sources.values()];
+}
+function noteClip(rs,event,name,id,coins){
+  const sources=clipLinks(event);
+  const clips=rs.clips ||= new Map();
+  const key=[id||name,event.giftVariantId||0,event.asset?.id||event.gift?.primaryEffectId||0].join(':');
+  const old=clips.get(key);
+  if(old?.sources.length && !sources.length && Date.now()-old.time<clipTTL)return;
+  clips.delete(key);
+  clips.set(key,{id:old?.id||require('node:crypto').randomUUID(),name:String(name).slice(0,100),giftId:String(id),coins,time:Date.now(),sources});
+  if(clips.size>60)clips.delete(clips.keys().next().value);
+}
+function pruneClips(rs){
+  if(rs?.clips)for(const [key,c] of rs.clips)if(Date.now()-c.time>clipTTL)rs.clips.delete(key);
+}
+setInterval(()=>{for(const rs of roomStates.values())pruneClips(rs)},60000).unref();
+app.post('/api/gift-media',async(req,res)=>{
+  res.set('Cache-Control','private, no-store');
+  const {token,id,index}=req.body||{};
+  if(typeof token!=='string'||!TOKEN_RE.test(token))return res.sendStatus(400);
+  const rs=roomStates.get(token);
+  pruneClips(rs);
+  const records=[...(rs?.clips?.values()||[])].reverse();
+  if(!id)return res.json(records.map(({sources,...row})=>({...row,variants:sources.map(x=>x.label)})));
+  const source=records.find(c=>c.id===id)?.sources?.[index];
+  if(!Number.isInteger(index)||!source?.urls)return res.status(410).json({error:'El enlace venció. Espera otro envío.'});
+  if(clipJobs>=2||!allowRequest('clips:'+req.ip,12))return res.status(429).json({error:'Espera unos segundos y vuelve a intentar.'});
+  clipJobs++;
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),30000);
+  res.once('close',()=>controller.abort());
+  let error='No se obtuvo un video directo. Prueba otra variante o espera un nuevo envío.';
+  try{
+    for(const url of source.urls){
+      if(controller.signal.aborted)break;
+      try{
+        const up=await fetch(url,{redirect:'error',signal:controller.signal});
+        if(!up.ok||!up.body){await up.body?.cancel();continue}
+        if(Number(up.headers.get('content-length'))>giftLimit){await up.body.cancel();error='El recurso supera 32 MB.';break}
+        const chunks=[];let size=0;
+        for await(const chunk of up.body){
+          size+=chunk.length;
+          if(size>giftLimit){error='El recurso supera 32 MB.';break}
+          chunks.push(chunk);
+        }
+        if(size>giftLimit)break;
+        if(size<32)continue;
+        const data=Buffer.concat(chunks);
+        const mp4=data.toString('ascii',4,8)==='ftyp' && data.includes('moov') && data.includes('mdat');
+        const webm=data.readUInt32BE(0)===0x1a45dfa3 && data.subarray(0,512).includes('webm');
+        if(!mp4&&!webm){error='El recurso no es un MP4 o WebM independiente.';continue}
+        res.set('Content-Disposition','attachment; filename="TikShank.'+(mp4?'mp4':'webm')+'"');
+        return res.type(mp4?'video/mp4':'video/webm').send(data);
+      }catch{}
+    }
+    if(!res.destroyed)res.status(422).json({error:controller.signal.aborted?'Tiempo de espera agotado.':error});
+  }finally{clearTimeout(timer);clipJobs--}
+});
+
 const liveSessionArchive = new Map();
 const dailyCoinsByUser = new Map(); // lowerUsername -> { dateKey, coins } // lowerUsername -> { roomId, stats, topLikes, topCoins, knownUsers, activeViewers, topViewers, updatedAt }
 
@@ -1887,7 +1974,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
     const giftName = d.giftDetails?.giftName || d.gift?.name || d.giftName || d.extendedGiftInfo?.name || 'Regalo';
     let unitCoins = Number(
       d.giftDetails?.diamondCount ??
-      d.gift?.diamond_count ??
+      d.gift?.diamondCount ?? d.gift?.diamond_count ??
       d.diamondCount ??
       d.extendedGiftInfo?.diamond_count ??
       0
@@ -1968,6 +2055,7 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
       emitToRoom('tiktok:battle_update', serializeBattle(rs));
     }
 
+    noteClip(rs,d,giftName,giftId,unitCoins);
     emitToRoom('tiktok:gift', { user, giftName, coins: unitCoins, repeatCount, repeatEnd, giftType });
   });
 

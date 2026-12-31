@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikShank 2.2 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 2.3 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
 <link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -100,6 +100,14 @@
 #rivalConnectForm{flex-wrap:wrap}#rivalUserInput{min-width:120px}
 #freeVoice{background:#161623;border:1px solid #574341;border-radius:10px;padding:10px;width:100%;font-size:13px}
 @media(max-width:700px){#tab-chat-pk .tp-card:has(#dualHostChatList){height:290px}#tab-chat-pk .tp-card:has(#dualRivalChatList){height:360px}#tab-batalla h2{font-size:15px}#pkBoardRender{padding:12px}#rivalUserInput{flex-basis:100%}}
+</style><style>
+#tab-animaciones{font-size:14px}
+.clipTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#cfbfbc}
+.clipTools input[type=search],.clipTools button,.clipTools a{border-radius:10px;background:#331c20;padding:11px 14px;color:#ffdfae;border:1px solid #694039;max-width:100%}
+.clipTools input[type=search]{flex:1 1 180px;min-width:0;color:white;background:#0b090c}
+.clipTools a{background:#c71923;color:white;font-weight:800}
+#clipVideo{width:100%;max-height:48vh;object-fit:contain;border-radius:12px;background:repeating-conic-gradient(#201c20 0 25%,#342d33 0 50%) 0 0/24px 24px}
+#clipNotice{color:#ffcf94;font-size:13px}
 </style></head>
 <body class="min-h-screen flex flex-col lg:flex-row">
 
@@ -242,6 +250,7 @@
         <span class="flex items-center gap-2.5"><span>⚔️</span> Batalla PK</span>
         <span class="text-[9px] px-1.5 py-0.5 rounded bg-pinkNeon/20 text-pink-300 font-bold">LIVE</span>
       </button>
+      <button type="button" data-tab="animaciones" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold">🎬 Animaciones</button>
       <button type="button" data-tab="ranking" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span>🏆</span> Ranking</button>
       <button type="button" data-tab="chat" class="nav-item w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span>💬</span> Chat y Bot</button>
       <button type="button" data-tab="chat-pk" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/5 transition"><span class="flex items-center gap-2.5"><span>⚔️</span> Chat Anfitrión vs Rival</span><span class="text-[9px] px-1.5 py-0.5 rounded bg-pinkNeon/20 text-pink-300 font-bold">DUAL</span></button>
@@ -634,6 +643,21 @@
       </section>
 
       <!-- TAB 5: 🏆 RANKING -->
+      <section id="tab-animaciones" class="tab-panel hidden space-y-4">
+        <div class="tp-card p-4 space-y-3">
+          <h2 class="font-display text-white font-bold">Animaciones de regalos</h2>
+          <p class="text-xs text-slate-400">Conecta un LIVE y espera un regalo. Se conserva la última aparición de cada variante durante 30 minutos, hasta 60 registros. Los enlaces pueden vencer antes.</p>
+          <div class="clipTools"><input id="clipQuery" type="search" aria-label="Buscar regalo" placeholder="Buscar regalo o ID"><label><input type="checkbox" id="clipOnly"> Con enlace</label><button id="clipRefresh">Actualizar</button></div>
+          <div id="clipCount" class="text-xs text-cyanNeon" role="status"></div>
+        </div>
+        <div class="tp-card p-4 space-y-3" id="clipStage" hidden>
+          <b id="clipTitle"></b><p id="clipNotice" role="status"></p>
+          <video controls playsinline preload="metadata" id="clipVideo"></video>
+          <div class="clipTools"><a id="clipSave" hidden>Descargar</a><button id="clipClose">Cerrar</button></div>
+        </div>
+        <div id="clipList" class="space-y-3"></div>
+        <p class="text-xs text-slate-400">Solo MP4 y WebM de hasta 32 MB. Descarga únicamente contenido que tengas permiso de usar. El archivo conserva sus pistas originales. El audio y la transparencia dependen del recurso y del reproductor.</p>
+      </section>
       <section id="tab-ranking" class="tab-panel hidden space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="tp-card rounded-2xl p-5">
@@ -967,6 +991,7 @@
         acciones: '🎁 Regalos y Alertas',
         voz: '🔊 TTS Chat & Voz',
         batalla: '⚔️ Batalla PK',
+        animaciones: '🎬 Animaciones',
         ranking: '🏆 Ranking',
         chat: '💬 Chat y Bot',
         'chat-pk': '⚔️ Chat Anfitrión vs Rival',
@@ -1875,7 +1900,7 @@
       function switchTab(id) {
         filterNav.value=''; filterNav.oninput();
         if (!Object.hasOwn(TAB_TITLES,id)) return;
-        state.activeTab = id;
+        state.activeTab = id;window.giftTab?.(id);
         if(id==='chat-pk')window.renderDualChats?.();
         if(['batalla','chat-pk'].includes(id)) document.getElementById('globalAlertBanner').classList.add('hidden');
         document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-current', b.dataset.tab===id?'page':'false'));
@@ -3095,6 +3120,79 @@
         try { return new URL(ovField.value).searchParams.get('token') || 'tp_default'; } catch (_) { return 'tp_default'; }
       }
 
+      (function giftLibrary(){
+        const el=id=>document.getElementById('clip'+id);
+        const stage=el('Stage'),video=el('Video'),link=el('Save'),notice=el('Notice');
+        let rows=[],active=null,blobUrl='',schedule,seq=0;
+        const visible=()=>!document.getElementById('tab-animaciones').classList.contains('hidden');
+        function close(){
+          active?.abort();active=null;
+          video.pause();video.removeAttribute('src');video.load();
+          if(blobUrl)URL.revokeObjectURL(blobUrl);
+          blobUrl='';link.removeAttribute('href');link.hidden=true;video.hidden=true;stage.hidden=true;
+        }
+        async function request(fields,signal){
+          const res=await panelFetch('/api/gift-media',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:getToken(),...fields}),signal});
+          if(!res.ok)throw new Error((await res.json().catch(()=>({}))).error||'No se pudo consultar el servidor.');
+          return res;
+        }
+        async function prepare(row,index){
+          close();
+          const job=active=new AbortController();
+          stage.hidden=false;el('Title').textContent=row.name;
+          notice.textContent='Comprobando el archivo…';
+          stage.scrollIntoView({block:'center'});
+          try{
+            const response=await request({id:row.id,index},job.signal);
+            const blob=await response.blob();
+            if(job!==active)return;
+            const ext=blob.type==='video/webm'?'webm':'mp4';
+            const size=(blob.size/1048576).toFixed(2)+' MB';
+            blobUrl=URL.createObjectURL(blob);
+            link.href=blobUrl;
+            link.download=(row.name.replace(/[^\p{L}\p{N} -]/gu,'').trim()||'Regalo')+'-'+row.giftId.replace(/\D/g,'')+'-'+(index+1)+'.'+ext;
+            link.textContent='Descargar '+ext.toUpperCase()+' · '+size;
+            notice.textContent='Leyendo el video…';
+            video.onloadedmetadata=()=>{
+              if(active!==job)return;
+              if(!video.videoWidth){notice.textContent='No se detectó una pista de video.';return}
+              link.hidden=false;
+              notice.textContent=video.videoWidth+' × '+video.videoHeight+' · '+(Number.isFinite(video.duration)?video.duration.toFixed(1)+' s':'Duración desconocida');
+            };
+            video.onerror=()=>{if(active===job){link.hidden=false;notice.textContent='Formato reconocido, pero el navegador no pudo reproducirlo. Archivo sin verificar.'}};
+            video.hidden=false;video.src=blobUrl;
+          }catch(e){if(active===job)notice.textContent=e.message}
+        }
+        function draw(){
+          const q=el('Query').value.trim().toLowerCase();
+          const matched=rows.filter(r=>(!el('Only').checked||r.variants.length)&&(r.name+' '+r.giftId).toLowerCase().includes(q));
+          el('Count').textContent=rows.length?matched.length+' de '+rows.length+' registros · '+rows.filter(r=>r.variants.length).length+' con enlace':'Esperando regalos del LIVE…';
+          const list=el('List');list.replaceChildren();
+          for(const row of matched){
+            const box=document.createElement('article');box.className='tp-card p-4 space-y-3';
+            const name=document.createElement('b');name.textContent=row.name;
+            const sub=document.createElement('p');sub.className='text-xs text-slate-400';
+            sub.textContent=[row.giftId?'ID '+row.giftId:'',row.coins+' monedas',new Date(row.time).toLocaleTimeString('es-PE')].filter(Boolean).join(' · ');
+            const tools=document.createElement('div');tools.className='clipTools';
+            if(!row.variants.length)tools.textContent='Sin enlace directo compatible';
+            row.variants.forEach((v,i)=>{
+              const btn=document.createElement('button');btn.textContent='Ver y descargar · '+v+(row.variants.length>1?' '+(i+1):'');
+              btn.onclick=()=>prepare(row,i);tools.append(btn);
+            });
+            box.append(name,sub,tools);list.append(box);
+          }
+        }
+        async function refresh(){
+          const n=++seq;
+          try{const data=await (await request({})).json();if(seq===n){rows=data;draw()}}
+          catch(e){if(seq===n)el('Count').textContent=e.message}
+        }
+        el('Close').onclick=close;el('Query').oninput=draw;el('Only').onchange=draw;el('Refresh').onclick=refresh;
+        window.giftTab=id=>{if(id==='animaciones')refresh();else if(!stage.hidden)close()};
+        socket.on('tiktok:gift',()=>{if(visible()&&!schedule)schedule=setTimeout(()=>{schedule=null;refresh()},800)});
+        socket.on('connect',()=>{if(visible())refresh()});
+        setInterval(()=>{if(visible()&&!document.hidden)refresh()},60000);
+      })();
       window.__tikpulseEmitOverlay = function (payload) {
 
         socket.emit('overlay:emit', { token: getToken(), payload });
