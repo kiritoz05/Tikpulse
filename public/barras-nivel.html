@@ -84,6 +84,15 @@ div:has(>#typeGift){display:flex;flex-wrap:wrap}
 #giftTools label{min-width:0}
 .giftMode #giftTools~div,.giftMode div:has(>label[for=phraseInput]),.giftMode label:has(#autoColorToggle),.giftMode div:has(>div>#colorStart),.giftMode #addBatchBtn,.giftMode label:has(#showBadgeToggle),.giftMode label:has(#showGlintToggle),.giftMode label:has(#oversizeBadgeToggle){display:none}
 body.recording button,body.recording input,body.recording select{pointer-events:none}
+#artGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:6px;max-height:216px;overflow:auto;margin-top:6px}
+#artGrid button{background:#232337;border-radius:12px;font-size:12px;padding:6px;overflow-wrap:anywhere}
+#artGrid button:hover,#artGrid button:focus{background:#483062}
+#artGrid span{display:block;height:46px;font-size:27px;overflow:hidden}
+#artGrid img{height:46px;width:100%;object-fit:contain}
+#lookup,#subscriber{border-radius:9px;padding:8px;background:#38354d;font-size:13px}
+#subscriber[aria-pressed=true]{background:#b34f33}
+#handle{width:100%;background:#191b29;border-radius:10px;padding:10px;color:white}
+#giftTools input[type=file]::file-selector-button{color:#fff;background:#513050;border:0;border-radius:5px;padding:7px}
 </style></head>
 <body class="min-h-screen antialiased selection:bg-sky-500/30">
   <div class="max-w-5xl mx-auto px-4 py-5 sm:py-7 space-y-5">
@@ -170,17 +179,18 @@ body.recording button,body.recording input,body.recording select{pointer-events:
               <button type="button" id="typeMiembro" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-400 hover:text-white">
                 ❤️ Quiéreme
               </button>
-              <button type="button" id="typeGift">🎁 Regalo</button>
+              <button type="button" id="subscriber">Suscriptor</button><button type="button" id="typeGift" >🎁 Regalo</button>
             </div>
           </div>
 
           <div id="giftTools">
+            <section style="grid-column:1/-1"><label>Galería de regalos<input type="search" id="searchArt" placeholder="Buscar rosa, universo, Galaxy…"></label><div id="artGrid"></div><small id="artStatus" role="status"></small></section>
             <label>Foto de perfil<input id="portraitFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
-            <label>Catálogo del LIVE<select id="livePick"><option>Conecta el LIVE en el panel</option></select></label>
+            <label>Todos los regalos<select id="livePick"><option>Conecta el LIVE en el panel</option></select></label>
             <label>Regalo<input id="giftText" value="Rosa" maxlength="48"></label>
             <label>Cantidad<input id="giftN" type="number" min="1" max="9999" value="1"></label>
             <label>Icono<select id="giftEmoji"><option>🌹</option><option>🎁</option><option>🌌</option><option>🦁</option><option>💎</option><option>❤️</option></select></label>
-            <label>O usa tu icono PNG / WebP<input id="giftFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
+            <label>Imagen del regalo desde tu galería<input id="giftFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
           </div>
           <!-- Level Slider + Number -->
           <div class="space-y-2">
@@ -222,6 +232,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
         <!-- Text & Username Card -->
         <div class="rounded-2xl bg-[#131620] border border-slate-800/90 p-4 sm:p-5 space-y-4">
           <span class="block text-sm font-semibold text-white">2. Nombre de usuario y texto</span>
+          <section style="color:white"><input id="handle" placeholder="@usuario o enlace de perfil de TikTok" aria-label="Perfil de TikTok"><button type="button" id="lookup">Rellenar perfil</button> <small id="lookupStatus" role="status"></small></section>
 
           <div class="space-y-2">
             <label for="usernameInput" class="block text-xs font-medium text-slate-300">Nombre (admite emojis y símbolos)</label>
@@ -242,7 +253,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1.5">
               <label for="phraseInput" class="block text-xs font-medium text-slate-300">Frase intermedia</label>
-              <input id="phraseInput" type="text" value="alcanzó el nivel de Quiéreme" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400" />
+              <input id="phraseInput" type="text" value="alcanzó el nivel de miembro" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white focus:outline-none focus:border-sky-400" />
             </div>
             <div class="space-y-1.5">
               <div class="flex items-center justify-between">
@@ -477,18 +488,18 @@ body.recording button,body.recording input,body.recording select{pointer-events:
         return { start: '#7C22C9', end: '#961F81', border: '#F5C451', badgeStyle: 'icosa50', oversize: true };
       } else {
         if (level <= 19) {
-          return { start: '#F86957', end: '#E84470', border: '#FFA69B', badgeStyle: 'heart10', oversize: false };
+          return { start: '#844125', end: '#803F24', border: '#F17B57', badgeStyle: 'heart10', oversize: false };
         }
         if (level <= 29) {
-          return { start: '#F86A58', end: '#E33868', border: '#FFA99C', badgeStyle: 'heart20', oversize: false };
+          return { start: '#823D22', end: '#7D381E', border: '#EF7152', badgeStyle: 'heart20', oversize: false };
         }
         if (level <= 39) {
-          return { start: '#EF5647', end: '#CF275F', border: '#FFB8AC', badgeStyle: 'heart30', oversize: true };
+          return { start: '#781F20', end: '#621413', border: '#D84B48', badgeStyle: 'heart30', oversize: true };
         }
         if (level <= 49) {
-          return { start: '#E74C4F', end: '#C22675', border: '#FF9EB5', badgeStyle: 'heart40', oversize: true };
+          return { start: '#87212D', end: '#741524', border: '#FF796F', badgeStyle: 'heart40', oversize: true };
         }
-        return { start: '#D93860', end: '#862895', border: '#FDE68A', badgeStyle: 'heart50', oversize: true };
+        return { start: '#A12A46', end: '#751946', border: '#FDE68A', badgeStyle: 'heart50', oversize: true };
       }
     }
 
@@ -496,7 +507,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       type: 'miembro',
       level: 50,
       username: '🐑{46}🔮D SILVIA',
-      phrase: 'alcanzó el nivel de Quiéreme',
+      phrase: 'alcanzó el nivel de miembro',
       customPhraseEdited: false,
       truncate: false,
       truncateLen: 14,
@@ -1094,13 +1105,11 @@ body.recording button,body.recording input,body.recording select{pointer-events:
     }
 
     function computeAnimState(t,duration,pillW){
-      const frame=barMotion(t,duration,pillW);
-      if(state.type==='regalo')return frame;
-      const high=state.type==='donador'&&state.level>=30;
-      const clock=high?t*6.75/duration:t;
-      const start=high?1.82:state.type==='miembro'?.47:.39;
-      frame.roll=easeInOutSine(Math.max(0,Math.min(1,(clock-start)/(high?.56:.36))));
-      return frame;
+      if(state.type!=='regalo'&&state.level<30){
+        const x=easeOutQuart(Math.min(1,t/.38)),end=easeInOutQuad(Math.min(1,Math.max(0,(t-duration+.35)/.35)));
+        return {simple:true,offsetX:-(pillW+80)*(1-x),masterAlpha:x*(1-end),badgeAlpha:1,badgeScale:1,badgeMode:'color',starAlpha:0,streamPos:-1,sheenPos:-1,roll:1,phaseLabel:end?'Salida':x<1?'Entrada':'Lectura'};
+      }
+      const frame=barMotion(t,duration,pillW);frame.roll=1;return frame;
     }
     function barMotion(t, duration, pillW) {
       const slideFromX = -(pillW + 40);
@@ -1111,10 +1120,10 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const pulse=(p,w)=>Math.exp(-Math.pow((t-p)/w,2));
       const heart=state.type==='miembro';
       const gift=state.type==='regalo';
-      if(heart||gift||state.level<30){
+      if(gift){
         const beat=heart?pulse(.62,.115)+.74*pulse(.94,.10)+.45*pulse(1.6,.16):pulse(.54,.14);
         const sweep=Math.min(1,Math.max(0,(t-.22)/1.08));
-        return {simple:false,offsetX:-(gift?520:pillW+70)*(1-enter)+9*pulse(.41,.115)+28*leave,
+        return {simple:false,offsetX:-(gift?640:pillW+70)*(1-enter)+9*pulse(.41,.115)+28*leave,
           masterAlpha:Math.min(1,t/.13)*(1-leave),badgeMode:'color',badgeAlpha:enter,
           badgeScale:1+.18*beat,badgeHalo:beat,streamPos:sweep,streamAlpha:Math.sin(Math.PI*sweep),
           sheenPos:sweep===1?-1:sweep,badgeFlashAlpha:.28*beat,starAlpha:beat,heartTime:heart?t:0,
@@ -1292,10 +1301,10 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
     function measureBarLayout(ctx) {
       const pillH = 60;
-      const padV = 30;
+      const padV = 34;
       const padH = 26;
-      const fontSize = 25;
-      const fontSpec = `600 ${fontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
+      const fontSize = 29;
+      const fontSpec = `500 ${fontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
 
       const displayUser = getFormattedUsername();
       const phrase = (state.phrase || '').trim();
@@ -1309,7 +1318,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const arrowWidth = 26;
       const arrowGap = 14;
       const badgeGap = state.showBadge ? 14 : 0;
-      const badgeSize = state.oversizeBadge ? 68 : 44;
+      const badgeSize = state.oversizeBadge ? 78 : 40;
       const badgeSpace = state.showBadge ? (state.oversizeBadge ? 56 : 44) : 0;
       const rightPadding = state.showBadge ? (state.oversizeBadge ? 18 : 20) : 26;
 
@@ -1323,7 +1332,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
     let customIcon=null,profile=null;
     const byId=id=>document.getElementById(id);
     function giftCanvas(canvas,scale,anim){
-      const w=508,h=124;
+      const w=604,h=124;
       if(canvas.width!==w*scale||canvas.height!==h*scale){canvas.width=w*scale;canvas.height=h*scale}
       const ctx=canvas.getContext('2d');
       ctx.save();ctx.scale(scale,scale);ctx.clearRect(0,0,w,h);
@@ -1337,14 +1346,16 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       else{ctx.fillStyle='#464657';ctx.fill();ctx.fillStyle='white';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText(Array.from(getFormattedUsername())[0],62,62)}
       ctx.restore();
       function fit(t){const chars=Array.from(t);while(chars.length&&ctx.measureText(chars.join('')+'…').width>211)chars.pop();return ctx.measureText(t).width<=211?t:chars.join('')+'…'}
-      ctx.fillStyle='#fff';ctx.font='600 32px Arial';ctx.fillText(fit(state.username.trim()||'Usuario'),120,42);
+      ctx.fillStyle='#fff';ctx.font='500 33px Arial';ctx.fillText(fit(state.username.trim()||'Usuario'),120,42);
       ctx.font='24px Arial';ctx.fillStyle='#ffffffa8';
       const n=Math.min(9999,Math.max(1,Math.floor(Number(byId('giftN').value)||1)));
-      ctx.fillText(fit('envió '+(byId('giftText').value.trim()||'Regalo')),120,91);
-      if(n>1){ctx.fillStyle='white';ctx.font='italic bold 30px Arial';ctx.fillText('×'+n,440,74,66)}
-      ctx.translate(390,62);const z=anim?.badgeScale||1;ctx.scale(z,z);
+      const sent='envió '+(byId('giftText').value.trim()||'Regalo');
+      if(ctx.measureText(sent).width>211)ctx.font='21px Arial';
+      ctx.fillText(fit(sent),120,91);
+      {ctx.fillStyle='white';ctx.font='italic bold 61px Arial';ctx.shadowColor='#0009';ctx.shadowBlur=4;ctx.fillText('× '+n,484,74,116)}
+      ctx.translate(404,62);const z=anim?.badgeScale||1;ctx.scale(z,z);
       if(customIcon){
-        const ratio=84/Math.max(customIcon.width,customIcon.height);
+        const ratio=105/Math.max(customIcon.width,customIcon.height);
         ctx.drawImage(customIcon,-customIcon.width*ratio/2,-customIcon.height*ratio/2,customIcon.width*ratio,customIcon.height*ratio);
       }else{
         ctx.textAlign='center';ctx.font='68px system-ui';ctx.fillText(byId('giftEmoji').value,0,1);
@@ -1361,30 +1372,143 @@ body.recording button,body.recording input,body.recording select{pointer-events:
         renderBar(el.canvas,state.scale);
       }
     }
-    byId('typeGift').onclick=()=>{stopActiveAnimation();state.type='regalo';setGiftMode();playCanvasAnimation()};
+    byId('subscriber').onclick=()=>{state.type='suscriptor';state.customPhraseEdited=false;syncLevelUI();playCanvasAnimation()};
+    byId('typeGift').onclick=()=>{stopActiveAnimation();state.type='regalo';syncLevelUI();playCanvasAnimation()};
     for(const id of ['giftN','giftText','giftEmoji'])byId(id).oninput=()=>{
-      if(id==='giftEmoji'){customIcon=null;byId('giftFile').value=''}
+      if(id==='giftEmoji'){iconJob++;customIcon=null;byId('giftFile').value=''}
       renderBar(el.canvas,state.scale);
     };
-    function refreshCatalog(){
-      const list=parent.liveBarGifts||[],pick=byId('livePick');
-      if(list.length)pick.replaceChildren(new Option('Elegir regalo',''),...list.map((g,i)=>new Option(g.name,String(i))));
+    const baseGifts=[
+        { name: 'Rose', coins: 1, emoji: '🌹', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp' },
+        { name: 'TikTok', coins: 1, emoji: '🎵', img: '' },
+        { name: 'GG', coins: 1, emoji: '🎮', img: '' },
+        { name: 'Ice Cream Cone', coins: 1, emoji: '🍦', img: '' },
+        { name: 'Weights', coins: 1, emoji: '🏋️', img: '' },
+        { name: 'Heart Me', coins: 1, emoji: '🩷', img: '' },
+        { name: 'Glow Stick', coins: 1, emoji: '✨', img: '' },
+        { name: 'Tennis', coins: 1, emoji: '🎾', img: '' },
+        { name: 'Football', coins: 1, emoji: '⚽', img: '' },
+        { name: 'Finger Heart', coins: 5, emoji: '🫰', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a4c4dc437fd3a6632aba149769491f49.png~tplv-obj.webp' },
+        { name: 'Chili', coins: 5, emoji: '🌶️', img: '' },
+        { name: 'Mic', coins: 5, emoji: '🎤', img: '' },
+        { name: 'Panda', coins: 5, emoji: '🐼', img: '' },
+        { name: 'Rosa', coins: 10, emoji: '🌷', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eb77ead5c3abb6da6034d3cf6cfeb438~tplv-obj.webp' },
+        { name: 'Friendship Necklace', coins: 10, emoji: '📿', img: '' },
+        { name: 'Tiny Diny', coins: 10, emoji: '🦕', img: '' },
+        { name: 'Perfume', coins: 20, emoji: '🧴', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/20b8f61246c7b6032777bb81bf4ee055~tplv-obj.webp' },
+        { name: 'S Flowers', coins: 20, emoji: '💐', img: '' },
+        { name: 'Doughnut', coins: 30, emoji: '🍩', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4e7ad6bdf0a1d860c538f38026d4e812~tplv-obj.webp' },
+        { name: 'Butterfly', coins: 88, emoji: '🦋', img: '' },
+        { name: 'Paper Crane', coins: 99, emoji: '🕊️', img: '' },
+        { name: 'Hat and Mustache', coins: 99, emoji: '🎩', img: '' },
+        { name: 'Cap', coins: 99, emoji: '🧢', img: '' },
+        { name: 'Star', coins: 99, emoji: '⭐', img: '' },
+        { name: 'Hand Hearts', coins: 100, emoji: '🫶', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6cd022271dc4669d182cad856384870f~tplv-obj.webp' },
+        { name: 'Confetti', coins: 100, emoji: '🎉', img: '' },
+        { name: 'Bear Love', coins: 100, emoji: '🧸', img: '' },
+        { name: 'Marvelous Confetti', coins: 100, emoji: '🎊', img: '' },
+        { name: 'Hearts', coins: 199, emoji: '💕', img: '' },
+        { name: 'Sunglasses', coins: 199, emoji: '🕶️', img: 'https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/08af67ab13a8053269bf539fd27f3873.png~tplv-obj.webp' },
+        { name: 'Garland Headpiece', coins: 199, emoji: '🌸', img: '' },
+        { name: 'Gold Medal', coins: 200, emoji: '🥇', img: '' },
+        { name: 'Boxing Gloves', coins: 299, emoji: '🥊', img: '' },
+        { name: 'Corgi', coins: 299, emoji: '🐶', img: '' },
+        { name: 'Rock n Roll', coins: 299, emoji: '🎸', img: '' },
+        { name: 'Naughty Chicken', coins: 299, emoji: '🐔', img: '' },
+        { name: 'Cake Slice', coins: 300, emoji: '🍰', img: '' },
+        { name: 'Coral', coins: 499, emoji: '🪸', img: '' },
+        { name: 'Money Gun', coins: 500, emoji: '💵', img: '' },
+        { name: 'Baby Chicks', coins: 500, emoji: '🐥', img: 'https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f1b0b043890f33ba610f2b30fffad49f.png~tplv-obj.webp' },
+        { name: 'Gem Gun', coins: 500, emoji: '💎', img: '' },
+        { name: 'Swan', coins: 699, emoji: '🦢', img: '' },
+        { name: 'Train', coins: 899, emoji: '🚂', img: '' },
+        { name: 'Galaxy', coins: 1000, emoji: '🌌', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/79a02148079526539f7599150da9fd28.png~tplv-obj.webp' },
+        { name: 'Fireworks', coins: 1088, emoji: '🎆', img: '' },
+        { name: 'Diamond Tree', coins: 1088, emoji: '🌳', img: '' },
+        { name: 'Garland', coins: 1500, emoji: '💐', img: '' },
+        { name: 'Greeting Card', coins: 1500, emoji: '💌', img: '' },
+        { name: 'Whale Diving', coins: 2150, emoji: '🐳', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/46fa70966d8e931497f5289060f9a794~tplv-obj.webp' },
+        { name: 'Motorcycle', coins: 2988, emoji: '🏍️', img: '' },
+        { name: 'Meteor Shower', coins: 3000, emoji: '☄️', img: '' },
+        { name: 'Private Jet', coins: 4888, emoji: '✈️', img: '' },
+        { name: 'Unicorn Fantasy', coins: 5000, emoji: '🦄', img: '' },
+        { name: 'Sports Car', coins: 7000, emoji: '🏎️', img: '' },
+        { name: 'Interstellar', coins: 10000, emoji: '🚀', img: '' },
+        { name: 'Falcon', coins: 10999, emoji: '🦅', img: '' },
+        { name: 'Planet', coins: 15000, emoji: '🪐', img: '' },
+        { name: 'Castle Fantasy', coins: 20000, emoji: '🏰', img: '' },
+        { name: 'Phoenix', coins: 25999, emoji: '🔥', img: '' },
+        { name: 'Dragon', coins: 26999, emoji: '🐉', img: '' },
+        { name: 'Lion', coins: 29999, emoji: '🦁', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4fb89af2082a290b37d704e20f4fe729~tplv-obj.webp' },
+        { name: 'TikTok Stars', coins: 39999, emoji: '🌟', img: '' },
+        { name: 'TikTok Universe', coins: 44999, emoji: '🌌', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8f471afbcebfda3841a6cc515e381f58~tplv-obj.webp' }
+      ];
+    const hostPanel=()=>{try{return parent.location.origin===location.origin?parent:window}catch{return window}};
+    let gifts=[],iconJob=0,personJob=0;
+    async function readArt(url){
+      const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.src=url;
+      try{await img.decode();return img}catch{}
+      const r=await fetch('/api/bar-image',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
+      if(!r.ok)throw Error();
+      const src=URL.createObjectURL(await r.blob());
+      try{const out=new Image();out.src=src;await out.decode();return out}finally{URL.revokeObjectURL(src)}
     }
+    const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+    function refreshCatalog(){
+      const list=hostPanel().liveBarGifts||[];
+      const all=new Map(baseGifts.map(g=>[norm(g.name),g]));
+      for(const g of list)all.set(norm(g.name),g);
+      const q=norm(byId('searchArt').value.trim());
+      gifts=[...all.values()].filter(g=>norm(g.name+' '+({Rose:'rosa',Galaxy:'galaxia',Lion:'leon','TikTok Universe':'universo'}[g.name]||'')).includes(q));
+      const grid=byId('artGrid');grid.replaceChildren();
+      byId('livePick').replaceChildren(new Option(gifts.length?'Elegir entre '+gifts.length:'Sin resultados',''),...gifts.map((g,i)=>new Option(g.name,String(i))));
+      gifts.slice(0,48).forEach((g,i)=>{
+        const b=document.createElement('button');b.type='button';b.textContent=g.name;
+        const art=document.createElement('span');art.textContent=g.emoji||'🎁';b.prepend(art);
+        if(g.img){art.textContent="";const img=new Image();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>{art.textContent=g.emoji||"🎁"};art.append(img);img.src=g.img}
+        b.onclick=()=>{byId('livePick').value=String(i);chooseGift(g)};
+        grid.append(b)
+      });
+    }
+    async function chooseGift(g){
+      if(!g)return;
+      stopActiveAnimation();const id=++iconJob;
+      byId('giftText').value=g.name;customIcon=null;byId('giftFile').value='';
+      const sel=byId('giftEmoji');if(!Array.from(sel.options).some(o=>o.value===g.emoji)&&g.emoji)sel.add(new Option(g.emoji,g.emoji));
+      sel.value=g.emoji||'🎁';renderBar(el.canvas,state.scale);
+      byId('artStatus').textContent=g.img?'Cargando icono…':'Icono de ejemplo. Puedes elegir una imagen del celular.';
+      if(!g.img)return;
+      try{const img=await readArt(g.img);if(id!==iconJob)return;customIcon=img;byId('artStatus').textContent=g.name;renderBar(el.canvas,state.scale)}
+      catch{if(id===iconJob)byId('artStatus').textContent='Imagen no disponible. Usa una foto local.'}
+    }
+    byId('searchArt').oninput=refreshCatalog;
+    byId('livePick').onchange=e=>chooseGift(gifts[e.target.value]);
     window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='catalogChanged')refreshCatalog()});
-    if(parent===window||document.referrer.startsWith(location.origin+'/'))refreshCatalog();
-    byId('livePick').onchange=async e=>{
-      const gift=parent.liveBarGifts?.[e.target.value];if(!gift)return;
-      byId('giftText').value=gift.name;byId('giftEmoji').value='🎁';customIcon=null;renderBar(el.canvas,state.scale);
-      const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.src=gift.img;
-      try{await img.decode();if(parent.liveBarGifts?.[e.target.value]===gift)customIcon=img}
-      catch{showToast('El servidor de imagen bloqueó la exportación. Selecciona un icono local.')}
-      renderBar(el.canvas,state.scale)
+    refreshCatalog();
+    byId('lookup').onclick=async()=>{
+      const msg=byId('lookupStatus'),raw=byId('handle').value.trim();
+      const m=raw.match(/^(?:(?:https?:\/\/)?(?:www\.|m\.)?tiktok\.com\/@|@?)([\w][\w.]{0,23})(?:[/?#].*)?$/i);
+      if(!m){msg.textContent='Usa @usuario o https://www.tiktok.com/@usuario';return}
+      stopActiveAnimation();const id=++personJob,h=m[1];profile=null;byId('portraitFile').value='';
+      const setName=n=>{state.username=el.usernameInput.value=n;renderBar(el.canvas,state.scale)};
+      setName('@'+h);msg.textContent='Buscando perfil…';
+      let u=hostPanel().barPeople?.get(h.toLowerCase());
+      if(!u?.nickname||!u?.avatar)try{
+        const r=await fetch('/api/bar-profile?handle='+encodeURIComponent(h));
+        if(r.ok){const v=await r.json();u={nickname:u?.nickname||v.nickname,avatar:u?.avatar||v.avatar}}
+      }catch{}
+      if(id!==personJob)return;
+      if(u?.nickname)setName(u.nickname);
+      msg.textContent='Foto no disponible. Puedes subirla en Regalo.';
+      if(u?.avatar)try{const img=await readArt(u.avatar);if(id!==personJob)return;profile=img;renderBar(el.canvas,state.scale);msg.textContent='Perfil cargado'}catch{}
     };
     byId('portraitFile').onchange=byId('giftFile').onchange=async e=>{
       const file=e.target.files[0];if(!file)return;
+      const portrait=e.target.id==='portraitFile',job=portrait?++personJob:++iconJob;
       if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>4194304)return showToast('Usa una imagen PNG, WebP o JPG de hasta 4 MB');
       const url=URL.createObjectURL(file);
-      try{const img=new Image();img.src=url;await img.decode();if(e.target.id==="portraitFile")profile=img;else customIcon=img;renderBar(el.canvas,state.scale)}
+      try{const img=new Image();img.src=url;await img.decode();if(job!==(portrait?personJob:iconJob))return;
+      if(portrait){profile=img;byId('lookupStatus').textContent='Foto local'}else{customIcon=img;byId('giftText').value=file.name.replace(/\.[^.]+$/,'').slice(0,48);byId('artStatus').textContent='Puedes editar el nombre del regalo.'}renderBar(el.canvas,state.scale)}
       catch{showToast('No se pudo abrir el icono')}finally{URL.revokeObjectURL(url)}
     };
     function renderBar(targetCanvas, exportScale, anim) {
@@ -1431,7 +1555,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const fillGrad = ctx.createLinearGradient(pillX, pillY, pillX + L.pillW, pillY);
       fillGrad.addColorStop(0, hexToRgba(state.colorStart, alpha));
       fillGrad.addColorStop(.68, hexToRgba(state.colorEnd, alpha*.94));
-      fillGrad.addColorStop(1, hexToRgba(state.colorEnd, alpha*.73));
+      fillGrad.addColorStop(1, hexToRgba(state.colorEnd, alpha*.96));
       ctx.fillStyle = fillGrad;
       ctx.fill();
 
@@ -1440,7 +1564,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       drawRoundedPill(ctx, pillX, pillY, L.pillW, L.pillH);
       ctx.clip();
       const sheenGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + L.pillH * 0.55);
-      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.13)');
+      sheenGrad.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
       sheenGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       ctx.fillStyle = sheenGrad;
       ctx.fillRect(pillX, pillY, L.pillW, L.pillH * 0.55);
@@ -1459,7 +1583,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
         ctx.lineTo(sweepX - 72, pillY + L.pillH);
         ctx.closePath();
         ctx.fill();
-      } else if (!isAnimated && state.showGlint && state.oversizeBadge) {
+      } else if (!isAnimated && state.showGlint && state.oversizeBadge && state.level>=30) {
         const sweepX = pillX + L.pillW * 0.38;
         const sweepGrad = ctx.createLinearGradient(sweepX - 55, pillY, sweepX + 55, pillY + L.pillH);
         sweepGrad.addColorStop(0, 'rgba(255, 255, 255, 0)');
@@ -1480,14 +1604,14 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       drawRoundedPill(ctx, pillX + 1, pillY + 1, L.pillW - 2, L.pillH - 2);
       const rim=ctx.createLinearGradient(pillX,pillY,pillX,pillY+L.pillH);
       rim.addColorStop(0,hexToRgba(state.colorBorder,alpha));
-      rim.addColorStop(.55,hexToRgba(state.colorBorder,.45*alpha));
+      rim.addColorStop(.55,hexToRgba(state.colorBorder,.85*alpha));
       rim.addColorStop(1,hexToRgba(state.colorBorder,.84*alpha));
       ctx.strokeStyle=rim;
-      ctx.lineWidth=1.65;
+      ctx.lineWidth=2.2;
       ctx.stroke();
 
       // 4. Static top specular glint
-      if (state.showGlint && (!isAnimated || !anim.simple)) {
+      if (state.level>=30 && state.showGlint && (!isAnimated || !anim.simple)) {
         const glintW = Math.min(170, L.pillW * 0.28);
         const glintX = pillX + L.pillW * 0.42;
         const glintGrad = ctx.createLinearGradient(glintX, pillY, glintX + glintW, pillY);
@@ -1523,14 +1647,14 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const roll=state.level>1?(anim?.roll??1):1;
       ctx.save();
       ctx.beginPath();ctx.rect(nx-21,centerY-19,42,40);ctx.clip();
-      ctx.textAlign='center';ctx.font='bold 29px Arial, sans-serif';
+      ctx.textAlign='center';ctx.font=L.fontSpec;
       const baseOpacity=ctx.globalAlpha;
       if(roll<1){
         ctx.globalAlpha=baseOpacity*(1-roll);
         ctx.fillText(String(state.level-1),nx,centerY+2-36*roll);
       }
       ctx.globalAlpha=baseOpacity*roll;
-      ctx.fillStyle=state.level>=40?'#fff1b8':'#fff';
+      ctx.fillStyle='#fff';
       ctx.fillText(String(state.level),nx,centerY+2+36*(1-roll));
       ctx.restore();
       ctx.shadowBlur = 0;
@@ -1628,14 +1752,14 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
       if (!isAnimated) {
         const effDur = getEffectiveDuration();
-        const modeTag = state.type==='miembro'?'Quiéreme · Latido':isHighTierAnim()?'Donador · Destello':'Donador · Estela';
+        const modeTag = (state.type==='miembro'?'Quiéreme':state.type==='donador'?'Donador':'Suscriptor')+(isHighTierAnim()?' · Destello':' · Deslizamiento');
         el.exportInfo.textContent = `${targetCanvas.width} × ${targetCanvas.height} px · ${modeTag} (${effDur.toFixed(2)}s)`;
         el.resolutionBadge.textContent = `PNG / WebM Alfa · ${state.scale}x`;
       }
     }
 
     function syncLevelUI() {
-      setGiftMode();if(state.type==='regalo')return;
+      setGiftMode();byId('subscriber').setAttribute('aria-pressed',String(state.type==='suscriptor'));if(state.type==='regalo')return;
       const lvl = Math.max(1, Math.min(50, Number(state.level) || 1));
       state.level = lvl;
       el.levelRange.value = lvl;
@@ -1660,15 +1784,16 @@ body.recording button,body.recording input,body.recording select{pointer-events:
         const tierLabel = lvl >= 50 ? 'Rango VI · Niv. 50' : (lvl >= 40 ? 'Rango V · Niv. 40+' : (lvl >= 30 ? 'Rango IV · Niv. 30+' : (lvl >= 20 ? 'Rango III · Niv. 20+' : 'Rango II · Niv. 10+')));
         el.tierNamePill.textContent = tierLabel;
         el.tierNamePill.className = 'px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/30';
-        el.statSystem.textContent = 'Por creador (Heart Me)';
+        el.statSystem.textContent = state.type==='suscriptor'?'Suscriptor':'Por creador (Heart Me)';
         el.statMetricLabel.textContent = 'Puntos acum. (aprox.)';
         el.statMetricValue.textContent = pts.toLocaleString('es-ES');
         el.statSubLabel.textContent = 'Desde nivel anterior';
         el.statSubValue.textContent = delta;
+        if(state.type==='suscriptor'){el.typeMiembro.className=el.typeDonador.className;el.statMetricLabel.textContent='Nivel';el.statMetricValue.textContent=lvl;el.statSubLabel.textContent='Insignia';el.statSubValue.textContent='Miembro'}
       }
 
       if (!state.customPhraseEdited) {
-        state.phrase = state.type === 'donador' ? 'alcanzó el nivel de donador' : 'alcanzó el nivel de Quiéreme';
+        state.phrase = state.type==='donador'?'alcanzó el nivel de donador':'alcanzó el nivel de miembro';
         el.phraseInput.value = state.phrase;
       }
 
@@ -1820,7 +1945,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
     });
 
     el.usernameInput.addEventListener('input', (e) => {
-      state.username = e.target.value;
+      personJob++;state.username = e.target.value;
       renderBar(el.canvas, state.scale);
     });
 
