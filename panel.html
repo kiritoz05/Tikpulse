@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TikShank 2.4 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
+  <title>TikShank 2.6 — Alertas con Regalos TikTok, Música, TTS Chat y Batallas PK</title>
 <link rel="icon" href="/logo.webp"><meta name="theme-color" content="#130f11">
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1963,6 +1963,8 @@
           emoji: '🎁',
           img: String(g.img || '')
         }));
+        window.liveBarGifts=state.gifts.filter(g=>g.img);
+        document.getElementById('barrasNivelFrame')?.contentWindow?.postMessage({type:'catalogChanged'},location.origin);
         populateGiftSelect();
         renderVisualGiftGrid();
         toast(`Catálogo en vivo cargado: ${state.gifts.length} regalos de TikTok`);

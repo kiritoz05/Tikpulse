@@ -2074,7 +2074,8 @@ async function startTikTokConnection(socket, cleanUser, cleanToken) {
       rs.giftsCatalog?.find(g=>String(g.id)===giftId)?.img);
     const nickname=String(d.user?.nickname||d.user?.nickName||user).slice(0,100);
     const comboKey=giftType===1 && groupId && groupId!=='0'?streakKey:'';
-    emitToRoom('tiktok:gift',{user,nickname,giftName,giftId,giftIcon,comboKey,coins:unitCoins,repeatCount,repeatEnd,giftType});
+    const avatar=giftArt(d.user?.avatarThumb,d.user?.avatarMedium,d.user?.avatarLarger,d.user?.profilePictureUrl,d.profilePictureUrl,d.user?.avatar_thumb);
+    emitToRoom('tiktok:gift',{user,nickname,avatar,giftName,giftId,giftIcon,comboKey,coins:unitCoins,repeatCount,repeatEnd,giftType});
   });
 
   tiktok.on(WebcastEvent.LIKE, (d) => {
