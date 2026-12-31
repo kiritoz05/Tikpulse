@@ -184,12 +184,12 @@ body.recording button,body.recording input,body.recording select{pointer-events:
           </div>
 
           <div id="giftTools">
-            <section style="grid-column:1/-1"><label>Galería de regalos<input type="search" id="searchArt" placeholder="Buscar rosa, universo, Galaxy…"></label><div id="artGrid"></div><small id="artStatus" role="status"></small></section>
+            <section style="grid-column:1/-1"><label>Galería de regalos<input type="search" id="searchArt" placeholder="Buscar rosa, universo, Galaxy…"></label><button type="button" id="reloadCatalog" style="padding:9px;background:#354369;border-radius:10px">Actualizar desde el LIVE</button> <small id="catalogStatus" role="status"></small><div id="artGrid"></div><small id="artStatus" role="status"></small></section>
             <label>Foto de perfil<input id="portraitFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
             <label>Todos los regalos<select id="livePick"><option>Conecta el LIVE en el panel</option></select></label>
-            <label>Regalo<input id="giftText" value="Rosa" maxlength="48"></label>
-            <label>Cantidad<input id="giftN" type="number" min="1" max="9999" value="1"></label>
-            <label>Icono<select id="giftEmoji"><option>🌹</option><option>🎁</option><option>🌌</option><option>🦁</option><option>💎</option><option>❤️</option></select></label>
+            <label>Regalo<input id="giftText" placeholder="Elige un regalo" value="" maxlength="48"></label>
+            <label>Combo final (×1 hasta ×N)<input id="giftN" type="number" min="1" max="9999" value="1"></label>
+            <label>Icono<select id="giftEmoji"><option value="">Sin icono</option><option>🌹</option><option>🎁</option><option>🌌</option><option>🦁</option><option>💎</option><option>❤️</option></select></label>
             <label>Imagen del regalo desde tu galería<input id="giftFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
           </div>
           <!-- Level Slider + Number -->
@@ -494,7 +494,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
           return { start: '#823D22', end: '#7D381E', border: '#EF7152', badgeStyle: 'heart20', oversize: false };
         }
         if (level <= 39) {
-          return { start: '#781F20', end: '#621413', border: '#D84B48', badgeStyle: 'heart30', oversize: true };
+          return { start: '#802319', end: '#731B15', border: '#C44E45', badgeStyle: 'heart30', oversize: true };
         }
         if (level <= 49) {
           return { start: '#87212D', end: '#741524', border: '#FF796F', badgeStyle: 'heart40', oversize: true };
@@ -1105,142 +1105,32 @@ body.recording button,body.recording input,body.recording select{pointer-events:
     }
 
     function computeAnimState(t,duration,pillW){
-      if(state.type!=='regalo'&&state.level<30){
-        const x=easeOutQuart(Math.min(1,t/.38)),end=easeInOutQuad(Math.min(1,Math.max(0,(t-duration+.35)/.35)));
-        return {simple:true,offsetX:-(pillW+80)*(1-x),masterAlpha:x*(1-end),badgeAlpha:1,badgeScale:1,badgeMode:'color',starAlpha:0,streamPos:-1,sheenPos:-1,roll:1,phaseLabel:end?'Salida':x<1?'Entrada':'Lectura'};
-      }
-      const frame=barMotion(t,duration,pillW);frame.roll=1;return frame;
-    }
-    function barMotion(t, duration, pillW) {
-      const slideFromX = -(pillW + 40);
-
-      const u=Math.min(1,Math.max(0,t/duration));
-      const enter=easeOutQuart(Math.min(1,t/0.44));
-      const leave=easeInOutQuad(Math.max(0,Math.min(1,(t-duration+0.46)/0.46)));
-      const pulse=(p,w)=>Math.exp(-Math.pow((t-p)/w,2));
-      const heart=state.type==='miembro';
-      const gift=state.type==='regalo';
+      const gift=state.type==='regalo', high=!gift&&state.level>=30;
+      const nt=high?t*6.75/duration:t;
+      const ramp=(start,end)=>Math.max(0,Math.min(1,(nt-start)/(end-start)));
+      const entry=easeOutCubic(ramp(0,gift?.23:high?.36:.32));
+      const frame={simple:!high,offsetX:-(gift?640:pillW+90)*(1-entry),masterAlpha:gift?1:1-easeInOutQuad(ramp(high?6.43:duration-.3,high?6.75:duration)),
+        badgeMode:'color',badgeAlpha:1,badgeScale:1,badgeHalo:0,streamPos:-1,streamAlpha:0,sheenPos:-1,starAlpha:0,badgeFlashAlpha:0,roll:1,
+        phaseLabel:entry<1?'Entrada':'Lectura'};
       if(gift){
-        const beat=heart?pulse(.62,.115)+.74*pulse(.94,.10)+.45*pulse(1.6,.16):pulse(.54,.14);
-        const sweep=Math.min(1,Math.max(0,(t-.22)/1.08));
-        return {simple:false,offsetX:-(gift?640:pillW+70)*(1-enter)+9*pulse(.41,.115)+28*leave,
-          masterAlpha:Math.min(1,t/.13)*(1-leave),badgeMode:'color',badgeAlpha:enter,
-          badgeScale:1+.18*beat,badgeHalo:beat,streamPos:sweep,streamAlpha:Math.sin(Math.PI*sweep),
-          sheenPos:sweep===1?-1:sweep,badgeFlashAlpha:.28*beat,starAlpha:beat,heartTime:heart?t:0,
-          phaseLabel:leave?'Salida':t<.44?'Entrada':t<1.6?(heart?'Latido':gift?'Regalo':'Destello'):'Lectura'};
+        const limit=Math.max(1,Math.min(9999,Math.floor(+byId('giftN').value||1)));
+        const step=Math.min(.82,(duration-.65)/Math.max(1,limit-1));
+        frame.count=Math.min(limit,1+Math.floor(Math.max(0,t-.22)/step));
+        frame.countPulse=frame.count===1?0:Math.max(0,1-(t-.22-(frame.count-1)*step)/Math.min(.16,step));
+        return frame;
       }
-      const scaleT = duration / 6.75;
-      const nt = t / scaleT; // normalized 0..6.75s timeline
-
-      let offsetX = 0;
-      let masterAlpha = 1;
-      let badgeMode = 'color'; // 'gray', 'white', 'color'
-      let badgeAlpha = 1;
-      let badgeScale = 1;
-      let badgeHalo = 0;
-      let streamPos = -1;
-      let streamAlpha = 0;
-      let sheenPos = -1;
-      let badgeFlashAlpha = 0;
-      let starAlpha = 0;
-      let phaseLabel = '4/5 · Lectura';
-
-      // 0.00s - 0.45s: Full slide-in from off-screen left; badge fades in gray at 0.32s-0.48s
-      if (nt < 0.48) {
-        const p = easeOutQuart(Math.min(1, nt / 0.45));
-        offsetX = slideFromX * (1 - p);
-        badgeMode = 'gray';
-        badgeAlpha = nt < 0.30 ? 0 : Math.min(1, (nt - 0.30) / 0.18);
-        phaseLabel = '1/5 · Entrada izq. → der.';
-      }
-      // 0.48s - 1.52s: Rim flare + golden/blue bokeh dust wave travels left -> right into the gray badge
-      else if (nt < 1.52) {
-        const cp = (nt - 0.48) / (1.52 - 0.48);
-        streamPos = easeInOutSine(cp);
-        streamAlpha = cp < 0.12 ? cp / 0.12 : (cp > 0.86 ? (1 - cp) / 0.14 : 1);
-        badgeMode = 'gray';
-        phaseLabel = '2/5 · Onda de chispas';
-      }
-      // 1.52s - 1.85s: Gray badge expands to 1.38x BEFORE turning pure white (matches t=1.75s in video!)
-      else if (nt < 1.85) {
-        const p = easeOutCubic((nt - 1.52) / 0.33);
-        badgeMode = 'gray';
-        badgeScale = 1.0 + 0.38 * p;
-        badgeHalo = p * 0.55;
-        // Trailing fade of bokeh at badge
-        streamPos = 1.0;
-        streamAlpha = Math.max(0, 1 - p * 1.4);
-        phaseLabel = '3/5 · Expansión gris';
-      }
-      // 1.85s - 2.28s: Pure blinding WHITE silhouette at 1.38x peak scale (matches t=2.00s & 2.25s!)
-      else if (nt < 2.28) {
-        badgeMode = 'white';
-        badgeScale = 1.38;
-        badgeHalo = 1.0;
-        phaseLabel = '3/5 · Destello blanco puro';
-      }
-      // 2.28s - 2.55s: Rapid contraction to 0.58x while STILL solid pure white (matches t=2.50s!)
-      else if (nt < 2.55) {
-        const p = easeInOutQuad((nt - 2.28) / 0.27);
-        badgeMode = 'white';
-        badgeScale = 1.38 - 0.80 * p; // 1.38 -> 0.58
-        badgeHalo = 0.85;
-        phaseLabel = '3/5 · Contracción blanca';
-      }
-      // 2.55s - 2.85s: Pops back up into FULL COLOR (0.58 -> 1.06 -> 1.00) with warm/blue bloom (matches t=2.75s!)
-      else if (nt < 2.85) {
-        const p = (nt - 2.55) / 0.30;
-        badgeMode = 'color';
-        if (p < 0.6) {
-          badgeScale = 0.58 + 0.48 * easeOutCubic(p / 0.6); // up to 1.06
-        } else {
-          badgeScale = 1.06 - 0.06 * easeInOutQuad((p - 0.6) / 0.4); // settle 1.00
-        }
-        badgeHalo = 1.0 - p * 0.55;
-        phaseLabel = '3/5 · Encendido a color';
-      }
-      // 2.85s - 6.50s: Steady hold; diagonal gloss sweep across pill -> white sheen on badge at 3.90s-4.65s
-      else if (nt < 6.50) {
-        badgeMode = 'color';
-        badgeHalo = 0.30;
-        if (nt >= 3.90 && nt <= 4.55) {
-          const sp = (nt - 3.90) / 0.65;
-          sheenPos = easeInOutSine(sp);
-          if (sp > 0.55) {
-            badgeFlashAlpha = Math.sin(((sp - 0.55) / 0.45) * Math.PI) * 0.65;
-          }
-          starAlpha = Math.sin(sp * Math.PI) * 0.85;
-          phaseLabel = '4/5 · Reflejo diagonal';
-        } else {
-          phaseLabel = '4/5 · Lectura';
-        }
-      }
-      // 6.50s - 6.75s: Clean fade-out in place (matches t=6.50s -> 6.75s!)
-      else {
-        const ep = Math.min(1, (nt - 6.50) / 0.25);
-        masterAlpha = 1 - easeInOutQuad(ep);
-        badgeMode = 'color';
-        badgeHalo = 0.25 * masterAlpha;
-        phaseLabel = '5/5 · Salida';
-      }
-
-      return {
-        simple: false,
-        offsetX,
-        masterAlpha,
-        badgeMode,
-        badgeAlpha,
-        badgeScale,
-        badgeHalo,
-        streamPos,
-        streamAlpha,
-        sheenPos,
-        badgeFlashAlpha,
-        starAlpha,
-        phaseLabel
-      };
+      if(!high)return frame;
+      frame.badgeAlpha=ramp(.27,.44);
+      frame.streamPos=ramp(.42,1.55);
+      frame.streamAlpha=ramp(.36,.52)*(1-ramp(1.47,1.89));
+      frame.badgeMode=nt<2.08?'gray':nt<2.52?'white':'color';
+      frame.badgeScale=1+.39*easeInOutSine(ramp(1.48,1.9))-.54*easeOutCubic(ramp(2.43,2.75))+.15*easeInOutSine(ramp(2.75,3.01));
+      frame.badgeHalo=.65*ramp(1.5,2.15)*(1-ramp(2.85,3.64));
+      frame.badgeFlashAlpha=nt<2.08?ramp(1.78,2.08):1-ramp(2.52,2.98);
+      if(nt>=4.02&&nt<4.59)frame.sheenPos=ramp(4.02,4.59);
+      frame.phaseLabel=nt<.4?'Entrada':nt<1.5?'Chispas':nt<2.08?'Expansión':nt<2.98?'Destello':nt>6.43?'Salida':'Lectura';
+      return frame;
     }
-
     function drawBadgeWithEffect(ctx, badgeSize, badgeStyle, anim) {
       if (!anim || anim.badgeMode === 'color') {
         drawBadge(ctx, 0, 0, badgeSize, badgeStyle);
@@ -1288,7 +1178,8 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       drawBadge(badgeFxCtx, box / 2, box / 2, badgeSize, badgeStyle);
       badgeFxCtx.filter = 'none';
 
-      if (anim.badgeMode === 'white') {
+      if (anim.badgeMode === 'white'||anim.badgeFlashAlpha>0) {
+        badgeFxCtx.globalAlpha=anim.badgeMode==='white'?1:anim.badgeFlashAlpha;
         badgeFxCtx.globalCompositeOperation = 'source-atop';
         badgeFxCtx.fillStyle = '#FFFFFF';
         badgeFxCtx.fillRect(0, 0, box, box);
@@ -1301,12 +1192,12 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
     function measureBarLayout(ctx) {
       const pillH = 60;
-      const padV = 34;
+      const padV = 35;
       const padH = 26;
       const fontSize = 29;
       const fontSpec = `500 ${fontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
 
-      const displayUser = getFormattedUsername();
+      const displayUser = getFormattedUsername().replace(/\s+/g,' ');
       const phrase = (state.phrase || '').trim();
       const fullText = `${displayUser} ${phrase} ${state.level}`.replace(/\s+/g, ' ').trim();
 
@@ -1314,12 +1205,12 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const label=fullText.slice(0,-String(state.level).length);
       const textWidth = Math.ceil(ctx.measureText(label).width+40);
 
-      const leftPadding = 22;
+      const leftPadding = 17;
       const arrowWidth = 26;
       const arrowGap = 14;
       const badgeGap = state.showBadge ? 14 : 0;
-      const badgeSize = state.oversizeBadge ? 78 : 40;
-      const badgeSpace = state.showBadge ? (state.oversizeBadge ? 56 : 44) : 0;
+      const badgeSize = state.oversizeBadge ? 86 : 40;
+      const badgeSpace = state.showBadge ? (state.oversizeBadge ? 69 : 44) : 0;
       const rightPadding = state.showBadge ? (state.oversizeBadge ? 18 : 20) : 26;
 
       const pillW = Math.max(320, leftPadding + arrowWidth + arrowGap + textWidth + badgeGap + badgeSpace + rightPadding);
@@ -1348,11 +1239,11 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       function fit(t){const chars=Array.from(t);while(chars.length&&ctx.measureText(chars.join('')+'…').width>211)chars.pop();return ctx.measureText(t).width<=211?t:chars.join('')+'…'}
       ctx.fillStyle='#fff';ctx.font='500 33px Arial';ctx.fillText(fit(state.username.trim()||'Usuario'),120,42);
       ctx.font='24px Arial';ctx.fillStyle='#ffffffa8';
-      const n=Math.min(9999,Math.max(1,Math.floor(Number(byId('giftN').value)||1)));
+      const n=anim?.count??Math.min(9999,Math.max(1,Math.floor(Number(byId('giftN').value)||1)));
       const sent='envió '+(byId('giftText').value.trim()||'Regalo');
       if(ctx.measureText(sent).width>211)ctx.font='21px Arial';
       ctx.fillText(fit(sent),120,91);
-      {ctx.fillStyle='white';ctx.font='italic bold 61px Arial';ctx.shadowColor='#0009';ctx.shadowBlur=4;ctx.fillText('× '+n,484,74,116)}
+      {ctx.fillStyle='white';ctx.font='italic bold 61px Arial';ctx.shadowColor='#0009';ctx.shadowBlur=4;ctx.save();ctx.translate(539,74);ctx.textAlign='center';const pop=1+.15*(anim?.countPulse||0);ctx.scale(pop,pop);ctx.fillText('× '+n,0,0,106);ctx.restore()}
       ctx.translate(404,62);const z=anim?.badgeScale||1;ctx.scale(z,z);
       if(customIcon){
         const ratio=105/Math.max(customIcon.width,customIcon.height);
@@ -1373,76 +1264,25 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       }
     }
     byId('subscriber').onclick=()=>{state.type='suscriptor';state.customPhraseEdited=false;syncLevelUI();playCanvasAnimation()};
-    byId('typeGift').onclick=()=>{stopActiveAnimation();state.type='regalo';syncLevelUI();playCanvasAnimation()};
+    byId('typeGift').onclick=()=>{stopActiveAnimation();state.type='regalo';syncLevelUI();syncCatalog();playCanvasAnimation()};
     for(const id of ['giftN','giftText','giftEmoji'])byId(id).oninput=()=>{
       if(id==='giftEmoji'){iconJob++;customIcon=null;byId('giftFile').value=''}
       renderBar(el.canvas,state.scale);
     };
-    const baseGifts=[
-        { name: 'Rose', coins: 1, emoji: '🌹', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eba3a9bb85c33e017f3648eaf88d7189~tplv-obj.webp' },
-        { name: 'TikTok', coins: 1, emoji: '🎵', img: '' },
-        { name: 'GG', coins: 1, emoji: '🎮', img: '' },
-        { name: 'Ice Cream Cone', coins: 1, emoji: '🍦', img: '' },
-        { name: 'Weights', coins: 1, emoji: '🏋️', img: '' },
-        { name: 'Heart Me', coins: 1, emoji: '🩷', img: '' },
-        { name: 'Glow Stick', coins: 1, emoji: '✨', img: '' },
-        { name: 'Tennis', coins: 1, emoji: '🎾', img: '' },
-        { name: 'Football', coins: 1, emoji: '⚽', img: '' },
-        { name: 'Finger Heart', coins: 5, emoji: '🫰', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/a4c4dc437fd3a6632aba149769491f49.png~tplv-obj.webp' },
-        { name: 'Chili', coins: 5, emoji: '🌶️', img: '' },
-        { name: 'Mic', coins: 5, emoji: '🎤', img: '' },
-        { name: 'Panda', coins: 5, emoji: '🐼', img: '' },
-        { name: 'Rosa', coins: 10, emoji: '🌷', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/eb77ead5c3abb6da6034d3cf6cfeb438~tplv-obj.webp' },
-        { name: 'Friendship Necklace', coins: 10, emoji: '📿', img: '' },
-        { name: 'Tiny Diny', coins: 10, emoji: '🦕', img: '' },
-        { name: 'Perfume', coins: 20, emoji: '🧴', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/20b8f61246c7b6032777bb81bf4ee055~tplv-obj.webp' },
-        { name: 'S Flowers', coins: 20, emoji: '💐', img: '' },
-        { name: 'Doughnut', coins: 30, emoji: '🍩', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4e7ad6bdf0a1d860c538f38026d4e812~tplv-obj.webp' },
-        { name: 'Butterfly', coins: 88, emoji: '🦋', img: '' },
-        { name: 'Paper Crane', coins: 99, emoji: '🕊️', img: '' },
-        { name: 'Hat and Mustache', coins: 99, emoji: '🎩', img: '' },
-        { name: 'Cap', coins: 99, emoji: '🧢', img: '' },
-        { name: 'Star', coins: 99, emoji: '⭐', img: '' },
-        { name: 'Hand Hearts', coins: 100, emoji: '🫶', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/6cd022271dc4669d182cad856384870f~tplv-obj.webp' },
-        { name: 'Confetti', coins: 100, emoji: '🎉', img: '' },
-        { name: 'Bear Love', coins: 100, emoji: '🧸', img: '' },
-        { name: 'Marvelous Confetti', coins: 100, emoji: '🎊', img: '' },
-        { name: 'Hearts', coins: 199, emoji: '💕', img: '' },
-        { name: 'Sunglasses', coins: 199, emoji: '🕶️', img: 'https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/08af67ab13a8053269bf539fd27f3873.png~tplv-obj.webp' },
-        { name: 'Garland Headpiece', coins: 199, emoji: '🌸', img: '' },
-        { name: 'Gold Medal', coins: 200, emoji: '🥇', img: '' },
-        { name: 'Boxing Gloves', coins: 299, emoji: '🥊', img: '' },
-        { name: 'Corgi', coins: 299, emoji: '🐶', img: '' },
-        { name: 'Rock n Roll', coins: 299, emoji: '🎸', img: '' },
-        { name: 'Naughty Chicken', coins: 299, emoji: '🐔', img: '' },
-        { name: 'Cake Slice', coins: 300, emoji: '🍰', img: '' },
-        { name: 'Coral', coins: 499, emoji: '🪸', img: '' },
-        { name: 'Money Gun', coins: 500, emoji: '💵', img: '' },
-        { name: 'Baby Chicks', coins: 500, emoji: '🐥', img: 'https://p16-webcast.tiktokcdn.com/img/alisg/webcast-sg/resource/f1b0b043890f33ba610f2b30fffad49f.png~tplv-obj.webp' },
-        { name: 'Gem Gun', coins: 500, emoji: '💎', img: '' },
-        { name: 'Swan', coins: 699, emoji: '🦢', img: '' },
-        { name: 'Train', coins: 899, emoji: '🚂', img: '' },
-        { name: 'Galaxy', coins: 1000, emoji: '🌌', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/resource/79a02148079526539f7599150da9fd28.png~tplv-obj.webp' },
-        { name: 'Fireworks', coins: 1088, emoji: '🎆', img: '' },
-        { name: 'Diamond Tree', coins: 1088, emoji: '🌳', img: '' },
-        { name: 'Garland', coins: 1500, emoji: '💐', img: '' },
-        { name: 'Greeting Card', coins: 1500, emoji: '💌', img: '' },
-        { name: 'Whale Diving', coins: 2150, emoji: '🐳', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/46fa70966d8e931497f5289060f9a794~tplv-obj.webp' },
-        { name: 'Motorcycle', coins: 2988, emoji: '🏍️', img: '' },
-        { name: 'Meteor Shower', coins: 3000, emoji: '☄️', img: '' },
-        { name: 'Private Jet', coins: 4888, emoji: '✈️', img: '' },
-        { name: 'Unicorn Fantasy', coins: 5000, emoji: '🦄', img: '' },
-        { name: 'Sports Car', coins: 7000, emoji: '🏎️', img: '' },
-        { name: 'Interstellar', coins: 10000, emoji: '🚀', img: '' },
-        { name: 'Falcon', coins: 10999, emoji: '🦅', img: '' },
-        { name: 'Planet', coins: 15000, emoji: '🪐', img: '' },
-        { name: 'Castle Fantasy', coins: 20000, emoji: '🏰', img: '' },
-        { name: 'Phoenix', coins: 25999, emoji: '🔥', img: '' },
-        { name: 'Dragon', coins: 26999, emoji: '🐉', img: '' },
-        { name: 'Lion', coins: 29999, emoji: '🦁', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/4fb89af2082a290b37d704e20f4fe729~tplv-obj.webp' },
-        { name: 'TikTok Stars', coins: 39999, emoji: '🌟', img: '' },
-        { name: 'TikTok Universe', coins: 44999, emoji: '🌌', img: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/8f471afbcebfda3841a6cc515e381f58~tplv-obj.webp' }
-      ];
+    let separateCatalog=[],requestNum=0;
+    async function syncCatalog(refresh=false){
+      const job=++requestNum;
+      try{
+        const token=localStorage.getItem('tikpulse_room_token');
+        const res=await fetch('/api/bar-catalog',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,refresh}),signal:AbortSignal.timeout(12000)});
+        if(job!==requestNum)return;
+        if(!res.ok&&res.status!==409)throw Error();
+        const list=await res.json();if(job!==requestNum)return;separateCatalog=list;
+        refreshCatalog(separateCatalog);
+      }catch{byId('catalogStatus').textContent='No se pudo consultar el LIVE. Vuelve a intentarlo desde el panel.'}
+    }
+    byId('reloadCatalog').onclick=()=>syncCatalog(true);
+    if(parent===window)setInterval(()=>{if(!document.hidden&&state.type==='regalo')syncCatalog()},15000);
     const hostPanel=()=>{try{return parent.location.origin===location.origin?parent:window}catch{return window}};
     let gifts=[],iconJob=0,personJob=0;
     async function readArt(url){
@@ -1454,18 +1294,16 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       try{const out=new Image();out.src=src;await out.decode();return out}finally{URL.revokeObjectURL(src)}
     }
     const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-    function refreshCatalog(){
-      const list=hostPanel().liveBarGifts||[];
-      const all=new Map(baseGifts.map(g=>[norm(g.name),g]));
-      for(const g of list)all.set(norm(g.name),g);
+    function refreshCatalog(all=hostPanel().liveBarGifts??separateCatalog){
+      byId('catalogStatus').textContent=all.length?all.length+' regalos del LIVE · '+all.filter(g=>g.img).length+' con enlace de imagen':'Sin catálogo. Conecta el LIVE y pulsa Actualizar.';
       const q=norm(byId('searchArt').value.trim());
       gifts=[...all.values()].filter(g=>norm(g.name+' '+({Rose:'rosa',Galaxy:'galaxia',Lion:'leon','TikTok Universe':'universo'}[g.name]||'')).includes(q));
       const grid=byId('artGrid');grid.replaceChildren();
       byId('livePick').replaceChildren(new Option(gifts.length?'Elegir entre '+gifts.length:'Sin resultados',''),...gifts.map((g,i)=>new Option(g.name,String(i))));
-      gifts.slice(0,48).forEach((g,i)=>{
+      gifts.forEach((g,i)=>{
         const b=document.createElement('button');b.type='button';b.textContent=g.name;
-        const art=document.createElement('span');art.textContent=g.emoji||'🎁';b.prepend(art);
-        if(g.img){art.textContent="";const img=new Image();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';img.onerror=()=>{art.textContent=g.emoji||"🎁"};art.append(img);img.src=g.img}
+        const art=document.createElement('span');art.textContent='—';b.prepend(art);
+        if(g.img){art.textContent="";const img=new Image();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';img.onerror=async()=>{art.textContent='…';try{const loaded=await readArt(g.img);art.replaceChildren(loaded)}catch{art.textContent='Sin imagen'}};art.append(img);img.src=g.img}
         b.onclick=()=>{byId('livePick').value=String(i);chooseGift(g)};
         grid.append(b)
       });
@@ -1475,15 +1313,15 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       stopActiveAnimation();const id=++iconJob;
       byId('giftText').value=g.name;customIcon=null;byId('giftFile').value='';
       const sel=byId('giftEmoji');if(!Array.from(sel.options).some(o=>o.value===g.emoji)&&g.emoji)sel.add(new Option(g.emoji,g.emoji));
-      sel.value=g.emoji||'🎁';renderBar(el.canvas,state.scale);
-      byId('artStatus').textContent=g.img?'Cargando icono…':'Icono de ejemplo. Puedes elegir una imagen del celular.';
+      sel.value='';renderBar(el.canvas,state.scale);
+      byId('artStatus').textContent=g.img?'Cargando icono…':'Sin imagen en la conexión. Puedes elegir una imagen del celular.';
       if(!g.img)return;
       try{const img=await readArt(g.img);if(id!==iconJob)return;customIcon=img;byId('artStatus').textContent=g.name;renderBar(el.canvas,state.scale)}
       catch{if(id===iconJob)byId('artStatus').textContent='Imagen no disponible. Usa una foto local.'}
     }
-    byId('searchArt').oninput=refreshCatalog;
+    byId('searchArt').oninput=()=>refreshCatalog();
     byId('livePick').onchange=e=>chooseGift(gifts[e.target.value]);
-    window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='catalogChanged')refreshCatalog()});
+    window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='catalogChanged'){requestNum++;refreshCatalog()}});
     refreshCatalog();
     byId('lookup').onclick=async()=>{
       const msg=byId('lookupStatus'),raw=byId('handle').value.trim();
@@ -1642,7 +1480,10 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       ctx.shadowOffsetY = 1;
       const textX = pillX + L.leftPadding + L.arrowWidth + L.arrowGap;
       const label=L.fullText.slice(0,-String(state.level).length);
-      ctx.fillText(label,textX,centerY+1);
+      const user=getFormattedUsername().replace(/\s+/g,' ');
+      const userW=ctx.measureText(user).width;
+      ctx.save();ctx.font='italic 600 29px Arial, sans-serif';ctx.fillText(user,textX,centerY+1,userW);ctx.restore();
+      ctx.fillText(label.slice(user.length),textX+userW,centerY+1);
       const nx=textX+ctx.measureText(label).width+19;
       const roll=state.level>1?(anim?.roll??1):1;
       ctx.save();
@@ -1660,7 +1501,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
-      const badgeCx = pillX + L.pillW - L.rightPadding - (state.oversizeBadge ? 14 : L.badgeSize / 2);
+      const badgeCx = pillX + L.pillW - L.rightPadding - (state.oversizeBadge ? 4 : L.badgeSize / 2);
 
       // 7. Phase 2 (30+ only): Rim light flare hugging top & bottom edges + bokeh sparkle cloud (exactly like t=0.50s..1.50s in video!)
       if (isAnimated && anim.streamPos >= 0 && anim.streamAlpha > 0.01) {
@@ -1679,10 +1520,18 @@ body.recording button,body.recording input,body.recording select{pointer-events:
           rimGrad.addColorStop(1, 'rgba(255,255,255,0)');
           ctx.fillStyle = rimGrad;
           ctx.beginPath();
-          ctx.ellipse(headX, edgeY, 54, 14, 0, 0, Math.PI * 2);
+          ctx.ellipse(headX, edgeY, 22, 10, 0, 0, Math.PI * 2);
           ctx.fill();
         });
 
+        for(const [delay,dy] of [[0,7],[.135,-7]]){
+          const progress=anim.streamPos-delay;
+          if(progress<=0)continue;
+          const px=startX+progress*(endX-startX),py=centerY+dy;
+          const grad=ctx.createRadialGradient(px,py,2,px,py,23);
+          grad.addColorStop(0,'#fff');grad.addColorStop(.24,'#fff4ca');grad.addColorStop(1,'#ffc08100');
+          ctx.fillStyle=grad;ctx.fillRect(px-23,py-23,46,46);
+        }
         // Scattered bokeh dust & fine sparks drifting along the upper/lower aura
         RIM_BOKEH.forEach((sp) => {
           const pPos = anim.streamPos - sp.lag;

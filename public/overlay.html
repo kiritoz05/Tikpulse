@@ -12,7 +12,7 @@
     @keyframes popIn { 0% { opacity: 0; transform: translateY(14px) scale(0.9); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
     .animate-pop { animation: popIn 0.25s ease-out forwards; }
   #topGift{position:fixed;top:0;left:0;width:100%;padding:min(4vw,10vh) 0 0 5.6vw;pointer-events:none}
-.giftToast{position:relative;display:flex;align-items:center;box-sizing:border-box;gap:.44em;padding:0 1.16em 0 .44em;font:500 min(5vw,20vh,42px) Arial,sans-serif;width:14.63em;height:3.63em;color:white;background:linear-gradient(90deg,#282727ed,#151515aa 55%,#19191913);border-radius:3em;animation:giftIn 3.5s both}
+.giftToast{position:relative;display:flex;align-items:center;box-sizing:border-box;gap:.44em;padding:0 1.16em 0 .44em;font:500 min(5vw,11vh,42px) Arial,sans-serif;width:14.63em;height:3.63em;color:white;background:linear-gradient(90deg,#282727ed,#151515aa 55%,#19191913);border-radius:3em;animation:giftIn .23s ease-out both}
 .giftToast>div:nth-child(2){min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:.4em}
 .giftToast strong,.giftToast span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.2}
 .giftToast strong{font-weight:500}
@@ -21,11 +21,10 @@
 .giftToast:has(b:not(:empty)){width:13.25em;padding-right:.25em}
 .giftMark,.face{flex:none;display:grid;place-items:center;grid-template:100%/100%;width:2.72em;height:2.72em}
 .giftMark{width:3.1em;height:3.1em}.face{overflow:hidden;border-radius:50%;background:#464657}
-.giftMark{animation:giftPop .4s ease-out}
+
 .giftMark img,.face img{width:100%;height:100%;object-fit:contain}
 .face img{object-fit:cover}
-@keyframes giftIn{0%{opacity:0;transform:translateX(-105%)}8%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
-@keyframes giftPop{0%{transform:scale(.4) rotate(-15deg)}62%{transform:scale(1.1) rotate(6deg)}100%{transform:none}}
+@keyframes giftIn{from{transform:translateX(-150%)}to{transform:none}}
 </style>
 </head>
 <body class="w-screen h-screen flex flex-col justify-between p-4 text-white">
@@ -70,40 +69,50 @@
       document.body.replaceChildren();
       const root=document.createElement('div');
       root.id='topGift';document.body.append(root);
-      const queue=[];
-      let current=null,timer;
+      const queue=[],active=new Set();
+      function update(row){
+        row.label.textContent='× '+row.count;
+        row.label.style.fontSize=row.count>999?'1em':row.count>99?'1.35em':'1.8em';
+        clearTimeout(row.timer);
+        row.timer=setTimeout(()=>{active.delete(row);row.card.remove();display()},3500);
+      }
       function display(){
-        if(!queue.length){current=null;root.replaceChildren();return}
-        current=queue.shift();
-        const card=document.createElement('div'),info=document.createElement('div'),name=document.createElement('strong'),line=document.createElement('span'),icon=document.createElement('div');
-        card.className='giftToast';icon.className='giftMark';
-        name.textContent=current.name;line.textContent='envió '+current.giftName;
-        info.append(name,line);icon.textContent=current.emoji||'🎁';
-        if(current.icon){
-          const img=new Image();img.referrerPolicy='no-referrer';
-          img.onload=()=>icon.replaceChildren(img);img.src=current.icon;
+        while(queue.length&&active.size<2){
+          const row=queue.shift();
+          active.add(row);
+          function element(tag,cls,txt=''){
+            const el=document.createElement(tag);el.className=cls;el.textContent=txt;return el;
+          }
+          function photo(cls,url,fallback){
+            const box=element('div',cls,fallback);
+            if(url){const img=new Image();img.referrerPolicy='no-referrer';img.onload=()=>box.replaceChildren(img);img.src=url}
+            return box;
+          }
+          row.card=element('div','giftToast');
+          const info=element('div','');
+          info.append(element('strong','',row.name),element('span','','envió '+row.giftName));
+          row.label=element('b','');
+          row.card.append(photo('face',row.avatar,Array.from(row.name)[0]||'?'),info,photo('giftMark',row.icon,row.emoji||''),row.label);
+          root.append(row.card);update(row);
         }
-        const count=document.createElement('b');count.textContent='× '+current.count;
-        const face=document.createElement('div');face.className='face';face.textContent=Array.from(current.name)[0]||'?';
-        if(current.avatar){const a=new Image();a.referrerPolicy='no-referrer';a.onload=()=>face.replaceChildren(a);a.src=current.avatar}
-        count.style.fontSize=current.count>999?'1em':current.count>99?'1.35em':'1.8em';card.append(face,info,icon,count);root.replaceChildren(card);
-        timer=setTimeout(display,3500);
       }
       function receive(g){
         const name=String(g.nickname||g.user||'Usuario').replace(/\s*\(@[^)]+\)$/,'');
-        const item={name,avatar:g.avatar,giftName:g.giftName||'Regalo',count:Math.max(1,Number(g.repeatCount)||1),icon:g.giftIcon,emoji:g.emoji,key:g.comboKey};
-        const old=item.key && [current,...queue].find(x=>x?.key===item.key);
+        const item={name,avatar:g.avatar,giftName:g.giftName||'Regalo',count:Math.max(1,Number(g.repeatCount)||1),icon:g.giftIcon,emoji:g.emoji,key:g.comboKey,done:g.repeatEnd};
+        const old=item.key&&[...active,...queue].find(x=>x.key===item.key&&!x.done);
         if(old){
-          old.count=Math.max(old.count,item.count);
-          if(old===current){
-            root.querySelector('b').textContent='× '+old.count;root.querySelector('b').style.fontSize=old.count>999?'1em':old.count>99?'1.35em':'1.8em';
-            if(old.count>1)root.querySelector('b').animate([{transform:'scale(1.35)'},{transform:'scale(1)'}],250);
+          old.done=item.done;
+          if(item.count>old.count){
+            old.count=item.count;
+            if(active.has(old)){
+              update(old);
+              old.label.animate([{transform:'scale(1.16)'},{transform:'scale(1)'}],155);
+            }
           }
           return;
         }
         if(queue.length>=15)queue.shift();
-        queue.push(item);
-        if(!current)display();
+        queue.push(item);display();
       }
       socket.on('tiktok:gift',receive);
       if(params.has('demo'))receive({nickname:'SHANKZG',avatar:'/logo.webp',giftName:'Rosa',emoji:'🌹',repeatCount:1});
