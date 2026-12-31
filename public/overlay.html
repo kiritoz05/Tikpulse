@@ -11,16 +11,20 @@
     html, body { background: transparent !important; margin: 0; padding: 0; overflow: hidden; font-family: Inter, system-ui, sans-serif; }
     @keyframes popIn { 0% { opacity: 0; transform: translateY(14px) scale(0.9); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
     .animate-pop { animation: popIn 0.25s ease-out forwards; }
-  #topGift{position:fixed;inset:0 0 auto;padding:clamp(8px,3vw,32px);display:flex;justify-content:center;pointer-events:none}
-.giftToast{display:flex;align-items:center;gap:.55em;font-size:clamp(15px,5vw,44px);width:min(100%,21em);color:white;text-shadow:0 1px 4px #000,0 2px 9px #0009;animation:giftIn 3.5s both}
-.giftToast>div:nth-child(2){min-width:0;flex:1}
-.giftToast strong,.giftToast span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.34}
-.giftToast strong{font-weight:900}
-.giftToast span{color:#ffe2a3;font-size:.82em;font-weight:650}
-.giftToast b{color:#ffdb78;font-size:1.24em;font-style:italic}
-.giftMark{flex:none;display:grid;place-items:center;width:1.5em;height:1.5em;font-size:2em;filter:drop-shadow(0 2px 4px #0008);animation:giftPop .66s ease-out}
-.giftMark img{width:100%;height:100%;object-fit:contain;min-height:0}
-@keyframes giftIn{0%{opacity:0;transform:translateY(-28px)}10%,84%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(-12px)}}
+  #topGift{position:fixed;top:0;left:0;width:100%;padding:min(4vw,10vh) 0 0 5.6vw;pointer-events:none}
+.giftToast{position:relative;display:flex;align-items:center;box-sizing:border-box;gap:.44em;padding:0 1.16em 0 .44em;font:500 min(6.2vw,20vh,42px) Arial,sans-serif;width:14.63em;height:3.63em;color:white;background:linear-gradient(90deg,#282727ed,#151515aa 55%,#19191913);border-radius:3em;animation:giftIn 3.5s both}
+.giftToast>div:nth-child(2){min-width:0;flex:1;display:grid;grid-template-columns:minmax(0,1fr);gap:.4em}
+.giftToast strong,.giftToast span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.2}
+.giftToast strong{font-weight:600}
+.giftToast span{color:#ffffffa8;font-size:.75em}
+.giftToast b{position:absolute;left:99%;font-size:1em;font-style:italic;text-shadow:0 2px 5px #0009}
+.giftToast:has(b:not(:empty)){width:11.15em;padding-right:.55em}
+.giftMark,.face{flex:none;display:grid;place-items:center;grid-template:100%/100%;width:2.72em;height:2.72em}
+.face{overflow:hidden;border-radius:50%;background:#464657}
+.giftMark{animation:giftPop .4s ease-out}
+.giftMark img,.face img{width:100%;height:100%;object-fit:contain}
+.face img{object-fit:cover}
+@keyframes giftIn{0%{opacity:0;transform:translateX(-105%)}8%,86%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
 @keyframes giftPop{0%{transform:scale(.4) rotate(-15deg)}62%{transform:scale(1.1) rotate(6deg)}100%{transform:none}}
 </style>
 </head>
@@ -73,19 +77,21 @@
         current=queue.shift();
         const card=document.createElement('div'),info=document.createElement('div'),name=document.createElement('strong'),line=document.createElement('span'),icon=document.createElement('div');
         card.className='giftToast';icon.className='giftMark';
-        name.textContent=current.name;line.textContent='Envió '+current.giftName;
+        name.textContent=current.name;line.textContent='envió '+current.giftName;
         info.append(name,line);icon.textContent=current.emoji||'🎁';
         if(current.icon){
           const img=new Image();img.referrerPolicy='no-referrer';
           img.onload=()=>icon.replaceChildren(img);img.src=current.icon;
         }
         const count=document.createElement('b');count.textContent=current.count>1?'×'+current.count:'';
-        card.append(icon,info,count);root.replaceChildren(card);
+        const face=document.createElement('div');face.className='face';face.textContent=Array.from(current.name)[0]||'?';
+        if(current.avatar){const a=new Image();a.referrerPolicy='no-referrer';a.onload=()=>face.replaceChildren(a);a.src=current.avatar}
+        card.append(face,info,icon,count);root.replaceChildren(card);
         timer=setTimeout(display,3500);
       }
       function receive(g){
         const name=String(g.nickname||g.user||'Usuario').replace(/\s*\(@[^)]+\)$/,'');
-        const item={name,giftName:g.giftName||'Regalo',count:Math.max(1,Number(g.repeatCount)||1),icon:g.giftIcon,emoji:g.emoji,key:g.comboKey};
+        const item={name,avatar:g.avatar,giftName:g.giftName||'Regalo',count:Math.max(1,Number(g.repeatCount)||1),icon:g.giftIcon,emoji:g.emoji,key:g.comboKey};
         const old=item.key && [current,...queue].find(x=>x?.key===item.key);
         if(old){
           old.count=Math.max(old.count,item.count);
@@ -100,7 +106,7 @@
         if(!current)display();
       }
       socket.on('tiktok:gift',receive);
-      if(params.has('demo'))receive({nickname:'SHANKZG',giftName:'Rosa',emoji:'🌹',repeatCount:3});
+      if(params.has('demo'))receive({nickname:'SHANKZG',avatar:'/logo.webp',giftName:'Rosa',emoji:'🌹',repeatCount:1});
     }else{
     socket.on('tiktok:gift', (g) => {
       if (g.giftType === 1 && !g.repeatEnd) return;

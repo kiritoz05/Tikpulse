@@ -175,6 +175,8 @@ body.recording button,body.recording input,body.recording select{pointer-events:
           </div>
 
           <div id="giftTools">
+            <label>Foto de perfil<input id="portraitFile" type="file" accept="image/png,image/webp,image/jpeg"></label>
+            <label>Catálogo del LIVE<select id="livePick"><option>Conecta el LIVE en el panel</option></select></label>
             <label>Regalo<input id="giftText" value="Rosa" maxlength="48"></label>
             <label>Cantidad<input id="giftN" type="number" min="1" max="9999" value="1"></label>
             <label>Icono<select id="giftEmoji"><option>🌹</option><option>🎁</option><option>🌌</option><option>🦁</option><option>💎</option><option>❤️</option></select></label>
@@ -449,44 +451,44 @@ body.recording button,body.recording input,body.recording select{pointer-events:
     function getAutoPalette(type, level) {
       if (type === 'donador') {
         if (level <= 14) {
-          return { start: '#353FAD', end: '#343EAB', border: '#6C7AE0', badgeStyle: 'triangle', oversize: false };
+          return { start: '#353FAD', end: '#216BC6', border: '#6C7AE0', badgeStyle: 'triangle', oversize: false };
         }
         if (level <= 19) {
-          return { start: '#353FAD', end: '#3A46B8', border: '#7484E8', badgeStyle: 'octahedron', oversize: false };
+          return { start: '#353FAD', end: '#335ED4', border: '#7484E8', badgeStyle: 'octahedron', oversize: false };
         }
         if (level <= 24) {
-          return { start: '#4349BE', end: '#4C47BC', border: '#7D85E6', badgeStyle: 'diamondBlue', oversize: false };
+          return { start: '#4349BE', end: '#7045CA', border: '#7D85E6', badgeStyle: 'diamondBlue', oversize: false };
         }
         if (level <= 29) {
-          return { start: '#5134AD', end: '#4F33AB', border: '#8E72EB', badgeStyle: 'diamondPurple', oversize: false };
+          return { start: '#5134AD', end: '#7933CE', border: '#8E72EB', badgeStyle: 'diamondPurple', oversize: false };
         }
         if (level <= 34) {
-          return { start: '#5134AD', end: '#5633AC', border: '#9D7AF0', badgeStyle: 'diamondGold', oversize: false };
+          return { start: '#5134AD', end: '#8936BF', border: '#9D7AF0', badgeStyle: 'diamondGold', oversize: false };
         }
         if (level <= 39) {
-          return { start: '#5936AD', end: '#5633AC', border: '#AA82F5', badgeStyle: 'diamondGold35', oversize: true };
+          return { start: '#5936AD', end: '#8936BF', border: '#AA82F5', badgeStyle: 'diamondGold35', oversize: true };
         }
         if (level <= 44) {
-          return { start: '#682C9D', end: '#65299A', border: '#C084FC', badgeStyle: 'hex40', oversize: true };
+          return { start: '#682C9D', end: '#9534A8', border: '#C084FC', badgeStyle: 'hex40', oversize: true };
         }
         if (level <= 49) {
-          return { start: '#6E24A8', end: '#5D1D99', border: '#D896FF', badgeStyle: 'icosa45', oversize: true };
+          return { start: '#6E24A8', end: '#99269B', border: '#D896FF', badgeStyle: 'icosa45', oversize: true };
         }
-        return { start: '#7C22C9', end: '#56169E', border: '#F5C451', badgeStyle: 'icosa50', oversize: true };
+        return { start: '#7C22C9', end: '#961F81', border: '#F5C451', badgeStyle: 'icosa50', oversize: true };
       } else {
         if (level <= 19) {
-          return { start: '#F86957', end: '#F86957', border: '#FFA69B', badgeStyle: 'heart10', oversize: false };
+          return { start: '#F86957', end: '#E84470', border: '#FFA69B', badgeStyle: 'heart10', oversize: false };
         }
         if (level <= 29) {
-          return { start: '#F86A58', end: '#F55D4B', border: '#FFA99C', badgeStyle: 'heart20', oversize: false };
+          return { start: '#F86A58', end: '#E33868', border: '#FFA99C', badgeStyle: 'heart20', oversize: false };
         }
         if (level <= 39) {
-          return { start: '#EF5647', end: '#EF5849', border: '#FFB8AC', badgeStyle: 'heart30', oversize: true };
+          return { start: '#EF5647', end: '#CF275F', border: '#FFB8AC', badgeStyle: 'heart30', oversize: true };
         }
         if (level <= 49) {
-          return { start: '#E74C4F', end: '#E74E53', border: '#FF9EB5', badgeStyle: 'heart40', oversize: true };
+          return { start: '#E74C4F', end: '#C22675', border: '#FF9EB5', badgeStyle: 'heart40', oversize: true };
         }
-        return { start: '#D93860', end: '#9B268C', border: '#FDE68A', badgeStyle: 'heart50', oversize: true };
+        return { start: '#D93860', end: '#862895', border: '#FDE68A', badgeStyle: 'heart50', oversize: true };
       }
     }
 
@@ -1091,7 +1093,16 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       ctx.restore();
     }
 
-    function computeAnimState(t, duration, pillW) {
+    function computeAnimState(t,duration,pillW){
+      const frame=barMotion(t,duration,pillW);
+      if(state.type==='regalo')return frame;
+      const high=state.type==='donador'&&state.level>=30;
+      const clock=high?t*6.75/duration:t;
+      const start=high?1.82:state.type==='miembro'?.47:.39;
+      frame.roll=easeInOutSine(Math.max(0,Math.min(1,(clock-start)/(high?.56:.36))));
+      return frame;
+    }
+    function barMotion(t, duration, pillW) {
       const slideFromX = -(pillW + 40);
 
       const u=Math.min(1,Math.max(0,t/duration));
@@ -1283,22 +1294,23 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       const pillH = 60;
       const padV = 30;
       const padH = 26;
-      const fontSize = 27;
-      const fontSpec = `500 ${fontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
+      const fontSize = 25;
+      const fontSpec = `600 ${fontSize}px 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif`;
 
       const displayUser = getFormattedUsername();
       const phrase = (state.phrase || '').trim();
       const fullText = `${displayUser} ${phrase} ${state.level}`.replace(/\s+/g, ' ').trim();
 
       ctx.font = fontSpec;
-      const textWidth = Math.ceil(ctx.measureText(fullText).width);
+      const label=fullText.slice(0,-String(state.level).length);
+      const textWidth = Math.ceil(ctx.measureText(label).width+40);
 
       const leftPadding = 22;
       const arrowWidth = 26;
       const arrowGap = 14;
       const badgeGap = state.showBadge ? 14 : 0;
-      const badgeSize = state.oversizeBadge ? 74 : 38;
-      const badgeSpace = state.showBadge ? (state.oversizeBadge ? 52 : 36) : 0;
+      const badgeSize = state.oversizeBadge ? 68 : 44;
+      const badgeSpace = state.showBadge ? (state.oversizeBadge ? 56 : 44) : 0;
       const rightPadding = state.showBadge ? (state.oversizeBadge ? 18 : 20) : 26;
 
       const pillW = Math.max(320, leftPadding + arrowWidth + arrowGap + textWidth + badgeGap + badgeSpace + rightPadding);
@@ -1308,7 +1320,7 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       return { pillH, padV, padH, fontSpec, fullText, leftPadding, arrowWidth, arrowGap, badgeSize, rightPadding, pillW, totalW, totalH };
     }
 
-    let customIcon=null;
+    let customIcon=null,profile=null;
     const byId=id=>document.getElementById(id);
     function giftCanvas(canvas,scale,anim){
       const w=508,h=124;
@@ -1317,12 +1329,20 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       ctx.save();ctx.scale(scale,scale);ctx.clearRect(0,0,w,h);
       ctx.globalAlpha=anim?.masterAlpha??1;
       ctx.translate(anim?.offsetX||0,0);
-      ctx.textBaseline='middle';ctx.shadowColor='#000c';ctx.shadowBlur=scale*5;ctx.shadowOffsetY=2*scale;
-      ctx.fillStyle='#fff';ctx.font='800 30px system-ui';ctx.fillText(getFormattedUsername(),122,41,365);
-      ctx.font='600 24px system-ui';ctx.fillStyle='#ffdf9f';
+      const bg=ctx.createLinearGradient(4,0,472,0);
+      bg.addColorStop(0,'#282727ed');bg.addColorStop(.55,'#151515aa');bg.addColorStop(1,'#19191913');
+      ctx.fillStyle=bg;ctx.beginPath();ctx.roundRect(4,4,468,116,58);ctx.fill();
+      ctx.textBaseline='middle';ctx.save();ctx.beginPath();ctx.arc(62,62,44,0,Math.PI*2);ctx.clip();
+      if(profile){const d=Math.min(profile.width,profile.height);ctx.drawImage(profile,(profile.width-d)/2,(profile.height-d)/2,d,d,18,18,88,88)}
+      else{ctx.fillStyle='#464657';ctx.fill();ctx.fillStyle='white';ctx.font='bold 34px Arial';ctx.textAlign='center';ctx.fillText(Array.from(getFormattedUsername())[0],62,62)}
+      ctx.restore();
+      function fit(t){const chars=Array.from(t);while(chars.length&&ctx.measureText(chars.join('')+'…').width>211)chars.pop();return ctx.measureText(t).width<=211?t:chars.join('')+'…'}
+      ctx.fillStyle='#fff';ctx.font='600 32px Arial';ctx.fillText(fit(state.username.trim()||'Usuario'),120,42);
+      ctx.font='24px Arial';ctx.fillStyle='#ffffffa8';
       const n=Math.min(9999,Math.max(1,Math.floor(Number(byId('giftN').value)||1)));
-      ctx.fillText('Envió '+(byId('giftText').value.trim()||'Regalo')+(n>1?' ×'+n:''),122,81,366);
-      ctx.translate(63,61);const z=anim?.badgeScale||1;ctx.scale(z,z);
+      ctx.fillText(fit('envió '+(byId('giftText').value.trim()||'Regalo')),120,91);
+      if(n>1){ctx.fillStyle='white';ctx.font='italic bold 30px Arial';ctx.fillText('×'+n,440,74,66)}
+      ctx.translate(390,62);const z=anim?.badgeScale||1;ctx.scale(z,z);
       if(customIcon){
         const ratio=84/Math.max(customIcon.width,customIcon.height);
         ctx.drawImage(customIcon,-customIcon.width*ratio/2,-customIcon.height*ratio/2,customIcon.width*ratio,customIcon.height*ratio);
@@ -1346,11 +1366,25 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       if(id==='giftEmoji'){customIcon=null;byId('giftFile').value=''}
       renderBar(el.canvas,state.scale);
     };
-    byId('giftFile').onchange=async e=>{
+    function refreshCatalog(){
+      const list=parent.liveBarGifts||[],pick=byId('livePick');
+      if(list.length)pick.replaceChildren(new Option('Elegir regalo',''),...list.map((g,i)=>new Option(g.name,String(i))));
+    }
+    window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===parent&&e.data?.type==='catalogChanged')refreshCatalog()});
+    if(parent===window||document.referrer.startsWith(location.origin+'/'))refreshCatalog();
+    byId('livePick').onchange=async e=>{
+      const gift=parent.liveBarGifts?.[e.target.value];if(!gift)return;
+      byId('giftText').value=gift.name;byId('giftEmoji').value='🎁';customIcon=null;renderBar(el.canvas,state.scale);
+      const img=new Image();img.crossOrigin='anonymous';img.referrerPolicy='no-referrer';img.src=gift.img;
+      try{await img.decode();if(parent.liveBarGifts?.[e.target.value]===gift)customIcon=img}
+      catch{showToast('El servidor de imagen bloqueó la exportación. Selecciona un icono local.')}
+      renderBar(el.canvas,state.scale)
+    };
+    byId('portraitFile').onchange=byId('giftFile').onchange=async e=>{
       const file=e.target.files[0];if(!file)return;
       if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>4194304)return showToast('Usa una imagen PNG, WebP o JPG de hasta 4 MB');
       const url=URL.createObjectURL(file);
-      try{const img=new Image();img.src=url;await img.decode();customIcon=img;renderBar(el.canvas,state.scale)}
+      try{const img=new Image();img.src=url;await img.decode();if(e.target.id==="portraitFile")profile=img;else customIcon=img;renderBar(el.canvas,state.scale)}
       catch{showToast('No se pudo abrir el icono')}finally{URL.revokeObjectURL(url)}
     };
     function renderBar(targetCanvas, exportScale, anim) {
@@ -1396,7 +1430,8 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       drawRoundedPill(ctx, pillX, pillY, L.pillW, L.pillH);
       const fillGrad = ctx.createLinearGradient(pillX, pillY, pillX + L.pillW, pillY);
       fillGrad.addColorStop(0, hexToRgba(state.colorStart, alpha));
-      fillGrad.addColorStop(1, hexToRgba(state.colorEnd, alpha));
+      fillGrad.addColorStop(.68, hexToRgba(state.colorEnd, alpha*.94));
+      fillGrad.addColorStop(1, hexToRgba(state.colorEnd, alpha*.73));
       ctx.fillStyle = fillGrad;
       ctx.fill();
 
@@ -1443,8 +1478,12 @@ body.recording button,body.recording input,body.recording select{pointer-events:
 
       // 3. Outer bright rim stroke
       drawRoundedPill(ctx, pillX + 1, pillY + 1, L.pillW - 2, L.pillH - 2);
-      ctx.strokeStyle = hexToRgba(state.colorBorder, Math.min(1, alpha + 0.06));
-      ctx.lineWidth = 2.2;
+      const rim=ctx.createLinearGradient(pillX,pillY,pillX,pillY+L.pillH);
+      rim.addColorStop(0,hexToRgba(state.colorBorder,alpha));
+      rim.addColorStop(.55,hexToRgba(state.colorBorder,.45*alpha));
+      rim.addColorStop(1,hexToRgba(state.colorBorder,.84*alpha));
+      ctx.strokeStyle=rim;
+      ctx.lineWidth=1.65;
       ctx.stroke();
 
       // 4. Static top specular glint
@@ -1478,7 +1517,22 @@ body.recording button,body.recording input,body.recording select{pointer-events:
       ctx.shadowBlur = 3;
       ctx.shadowOffsetY = 1;
       const textX = pillX + L.leftPadding + L.arrowWidth + L.arrowGap;
-      ctx.fillText(L.fullText, textX, centerY + 1);
+      const label=L.fullText.slice(0,-String(state.level).length);
+      ctx.fillText(label,textX,centerY+1);
+      const nx=textX+ctx.measureText(label).width+19;
+      const roll=state.level>1?(anim?.roll??1):1;
+      ctx.save();
+      ctx.beginPath();ctx.rect(nx-21,centerY-19,42,40);ctx.clip();
+      ctx.textAlign='center';ctx.font='bold 29px Arial, sans-serif';
+      const baseOpacity=ctx.globalAlpha;
+      if(roll<1){
+        ctx.globalAlpha=baseOpacity*(1-roll);
+        ctx.fillText(String(state.level-1),nx,centerY+2-36*roll);
+      }
+      ctx.globalAlpha=baseOpacity*roll;
+      ctx.fillStyle=state.level>=40?'#fff1b8':'#fff';
+      ctx.fillText(String(state.level),nx,centerY+2+36*(1-roll));
+      ctx.restore();
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
 
