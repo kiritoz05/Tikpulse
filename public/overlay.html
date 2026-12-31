@@ -25,6 +25,13 @@
 .giftMark img,.face img{width:100%;height:100%;object-fit:contain}
 .face img{object-fit:cover}
 @keyframes giftIn{from{transform:translateX(-150%)}to{transform:none}}
+#topGift.lit .giftToast{font-size:min(3.6vw,11vh,42px);background:none;width:13.25em;padding-right:.25em;isolation:isolate}
+.lit .giftToast:before{content:"";position:absolute;inset:0;border-radius:4em;z-index:-1;opacity:var(--opacity);background:linear-gradient(100deg,#bb35fd,var(--ink) 42%,#5445ccaa 75%,transparent)}
+.lit.outline .giftToast:before{box-shadow:inset 2px 1px 2px #f7c4ffa8}
+.lit.wash .giftToast:after{content:"";position:absolute;inset:0;border-radius:4em;background:#ffedff;opacity:0;animation:wash var(--wash) ease-out}
+@keyframes wash{60%,100%{opacity:0}80%{opacity:.4}}
+.giftTag{position:absolute;left:103%;top:5%;padding:.12em .48em;background:#4733cae8;font:bold italic .78em Arial;color:#fff;border-radius:2em;white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #322771;transform-origin:left center}
+.tagged .giftToast b{top:50%;left:102%}
 </style>
 </head>
 <body class="w-screen h-screen flex flex-col justify-between p-4 text-white">
@@ -70,11 +77,21 @@
       const root=document.createElement('div');
       root.id='topGift';document.body.append(root);
       const queue=[],active=new Set();
+      const on=k=>params.get(k)!=='0',lit=params.get('litGift')==='1',tagged=lit&&on('fxTag');
+      const ms=1000*Math.min(30,Math.max(1,Number(params.get('giftDuration'))||3.5));
+      const titleMs=Math.min(ms*.85,1000*Math.max(.2,Math.min(8,Number(params.get('titleTime'))||1.95)));
+      if(lit){
+        root.className=['lit',tagged?'tagged':'',on('fxOutline')?'outline':'',on('fxWash')?'wash':''].join(' ');
+        const ink=params.get('litColor')||'';
+        root.style.setProperty('--ink',/^#[a-f0-9]{6}$/i.test(ink)?ink:'#7440df');
+        root.style.setProperty('--opacity',Math.min(100,Math.max(1,Number(params.get('giftOpacity'))||86))/100);
+        root.style.setProperty('--wash',ms*.18+'ms');
+      }
       function update(row){
         row.label.textContent=params.get('combo')==='0'?'':'× '+row.count;
-        row.label.style.fontSize=row.count>999?'1em':row.count>99?'1.35em':'1.8em';
+        row.label.style.fontSize=tagged?'1.1em':row.count>999?'1em':row.count>99?'1.35em':'1.8em';
         clearTimeout(row.timer);
-        row.timer=setTimeout(()=>{active.delete(row);row.card.remove();display()},3500);
+        row.timer=setTimeout(()=>{active.delete(row);row.card.remove();display()},ms);
       }
       function display(){
         while(queue.length&&active.size<2){
@@ -93,6 +110,16 @@
           info.append(element('strong','',row.name),element('span','','envió '+row.giftName));
           row.label=element('b','');
           row.card.append(photo('face',row.avatar,Array.from(row.name)[0]||'?'),info,photo('giftMark',row.icon,row.emoji||''),row.label);
+          if(!on('fxEnter'))row.card.style.animation='none';
+          if(tagged){
+            const tag=element('div','giftTag',(params.get('tagText')||'Donador principal').slice(0,72));
+            row.card.append(tag);
+            if(on('fxTitle')){
+              const big={transform:'translate(-26%,70%) scale(1.75)',background:'transparent'};
+              tag.animate([big,{...big,offset:.79},{transform:'none',background:'#4733cae8'}],titleMs);
+              for(const part of [row.card.querySelector('.giftMark'),row.label])part.animate([{opacity:0},{opacity:0,offset:.8},{opacity:1}],titleMs)
+            }
+          }
           root.append(row.card);update(row);
         }
       }
@@ -106,7 +133,7 @@
             old.count=item.count;
             if(active.has(old)){
               update(old);
-              old.label.animate([{transform:'scale(1.16)'},{transform:'scale(1)'}],155);
+              if(on('fxCount'))old.label.animate([{transform:'scale(1.16)'},{transform:'scale(1)'}],155);
             }
           }
           return;
